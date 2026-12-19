@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Оля ♥ Денис — Пиксельный год</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ========== 1. ЭКРАН 3D-ПОДАРКА (ИНТРО) ========== -->
+  <section id="gift-screen" class="screen active">
+    <canvas id="gift-stars-canvas"></canvas>
+    <div id="gift-sunburst" class="gift-sunburst"></div>
+    <div id="gift-flash" class="gift-flash"></div>
+    <div class="gift-stage">
+      <div class="gift-3d-wrap">
+        <button id="gift-box-btn" class="gift-box-btn" aria-label="Открыть подарок">
+          <div class="gift-3d-scene">
+            <div class="gift-3d-cube" id="gift-3d-cube">
+              <div class="cube-face cube-front"></div>
+              <div class="cube-face cube-back"></div>
+              <div class="cube-face cube-right"></div>
+              <div class="cube-face cube-left"></div>
+              <div class="cube-face cube-top">
+                <div class="gift-3d-bow">
+                  <span class="bow-loop bow-1"></span>
+                  <span class="bow-loop bow-2"></span>
+                  <span class="bow-loop bow-3"></span>
+                  <span class="bow-loop bow-4"></span>
+                  <span class="bow-knot"></span>
+                </div>
+              </div>
+              <div class="cube-face cube-bottom"></div>
+            </div>
+          </div>
+          <div class="gift-3d-shadow"></div>
+        </button>
+        <div class="gift-tag" id="gift-tag">
+          <span class="gift-tag-hole"></span>
+          <span class="gift-tag-to" id="gift-tag-to">Для Оли</span>
+          <span class="gift-tag-from" id="gift-tag-from">от Дениса ♥</span>
+        </div>
+      </div>
+      <p class="gift-hint" id="gift-hint">нажми на подарок</p>
+    </div>
+  </section>
+
+  <!-- ========== 2. ОСНОВНОЙ МИР (КАРТА) ========== -->
+  <main id="game-screen" class="screen">
+    <canvas id="world-canvas"></canvas>
+
+    <!-- Стартовый оверлей поверх живой карты -->
+    <div id="title-overlay" class="title-overlay">
+      <div class="title-logo-wrap">
+        <h1 class="pixel-title" id="title-names">
+          <span id="title-name-her">ОЛЯ</span>
+          <span class="pixel-heart-inline" aria-hidden="true">♥</span>
+          <span id="title-name-him">ДЕНИС</span>
+        </h1>
+        <p class="title-subtitle" id="title-subtitle">игра о нашем 2026</p>
+      </div>
+      <div class="title-buttons">
+        <button id="start-game-btn" class="pixel-btn pixel-btn-yellow pixel-btn-lg">
+          ▶ НАЧАТЬ
+        </button>
+      </div>
+      <p class="title-stats" id="title-stats">загружено 25 воспоминаний · 12 глав</p>
+    </div>
+
+    <!-- HUD во время прогулки по карте -->
+    <div id="game-hud" class="game-hud hidden">
+      <!-- Верхняя левая панель прогресса -->
+      <div class="hud-top-left">
+        <button id="chapters-toggle-btn" class="pixel-panel hud-couple-btn" title="Список глав">
+          <span id="hud-couple-label">Оля ♥ Денис</span>
+          <span class="hud-chevron" id="chapters-chevron">▾</span>
+        </button>
+        <div id="chapters-drawer" class="pixel-panel chapters-drawer">
+          <div class="chapters-progress-row">
+            <span>Сундуки</span>
+            <strong id="hud-progress-count">0 / 12</strong>
+          </div>
+          <div class="chapters-progress-row chapters-sub-row">
+            <span>⭐ Секреты</span>
+            <strong id="hud-secrets-count">0 / 6</strong>
+          </div>
+          <div id="chapters-list" class="chapters-grid"></div>
+        </div>
+      </div>
+
+      <!-- Верхняя правая панель управления -->
+      <div class="hud-top-right">
+        <button id="kiss-btn" class="pixel-btn pixel-btn-pink hud-kiss-btn" title="Чмокнуть! (клавиша K)">
+          💋 ЧМОКНУТЬ
+        </button>
+        <button id="minigames-btn" class="pixel-btn pixel-btn-purple hud-games-btn" title="Мини-игры">
+          🎮 ИГРЫ
+        </button>
+        <button id="daynight-toggle-btn" class="pixel-icon-btn" title="Переключить День / Вечер" aria-label="День или вечер">☀️</button>
+        <button id="music-toggle-btn" class="pixel-icon-btn" title="Музыка и звуки" aria-label="Музыка">🔊</button>
+        <button id="map-help-btn" class="pixel-icon-btn" title="Управление" aria-label="Подсказка">?</button>
+      </div>
+
+      <!-- Нижняя панель навигации / действия -->
+      <div class="hud-bottom">
+        <div class="hud-action-bar">
+          <button id="nav-prev-btn" class="pixel-btn pixel-btn-purple pixel-btn-icon" title="Предыдущий месяц" aria-label="Предыдущий месяц">◀</button>
+          <button id="hud-main-action-btn" class="pixel-btn pixel-btn-yellow hud-main-btn">
+            ▶ В ПУТЬ: ЯНВАРЬ
+          </button>
+          <button id="nav-next-btn" class="pixel-btn pixel-btn-purple pixel-btn-icon" title="Следующий месяц" aria-label="Следующий месяц">▶</button>
+        </div>
+        <p class="hud-controls-hint" id="hud-controls-hint">
+          WASD / стрелки / клик — гулять · K — чмокнуть · ищи звёздочки и лавки мини-игр!
+        </p>
+      </div>
+
+      <!-- Виртуальный джойстик (для мобильных) -->
+      <div id="mobile-joystick" class="mobile-joystick" aria-hidden="true">
+        <div class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Баннер входа в главу -->
+    <div id="chapter-banner" class="chapter-banner hidden">
+      <div class="chapter-banner-inner">
+        <span class="chapter-badge" id="banner-chapter-num">ГЛАВА 1</span>
+        <h2 class="chapter-title" id="banner-month-name">ЯНВАРЬ</h2>
+        <p class="chapter-subtitle" id="banner-month-sub">Горячий шоколад в снегопад</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========== 3. МОДАЛКА КАЛЕНДАРЯ МЕСЯЦА ========== -->
+  <div id="calendar-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="calendar-window pixel-window">
+      <div class="calendar-spiral" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="calendar-header">
+        <div>
+          <h2 class="calendar-month-title">
+            <span id="cal-month-name">ЯНВАРЬ</span>
+            <span class="calendar-year" id="cal-year">2026</span>
+          </h2>
+          <p class="calendar-month-sub" id="cal-month-sub">Горячий шоколад в снегопад</p>
+        </div>
+        <button id="cal-close-x" class="pixel-icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+
+      <!-- Голосовое сообщение месяца (если есть) -->
+      <div id="cal-voice-bar" class="voice-bar hidden">
+        <button id="cal-voice-play" class="voice-play-btn" aria-label="Воспроизвести голосовое">▶</button>
+        <span class="voice-label">🎤 ГОЛОСОВОЕ</span>
+        <div class="voice-waveform" id="cal-voice-wave"></div>
+        <span class="voice-time" id="cal-voice-time">0:00</span>
+      </div>
+
+      <!-- Сообщение, если в месяце пока нет фото/видео -->
+      <div id="cal-empty-note" class="cal-empty-note hidden"></div>
+
+      <!-- Сетка календаря -->
+      <div class="calendar-weekdays">
+        <span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span>
+      </div>
+      <div class="calendar-grid-wrap">
+        <div id="calendar-grid" class="calendar-grid"></div>
+        <canvas id="calendar-couple-canvas" class="calendar-couple-sprite" width="44" height="32"></canvas>
+      </div>
+
+      <div class="calendar-footer">
+        <span class="calendar-stats" id="cal-stats">нажми на день с воспоминанием · просмотрено 0 из 2</span>
+        <div class="calendar-footer-btns">
+          <button id="cal-watch-all-btn" class="pixel-btn pixel-btn-purple">▶ ЛИСТАТЬ ВСЁ</button>
+          <button id="cal-back-map-btn" class="pixel-btn pixel-btn-yellow">НА КАРТУ ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 4. МОДАЛКА ПРОСМОТРА ПОЛАРОИДА (ФОТО / ВИДЕО) ========== -->
+  <div id="memory-modal" class="modal-backdrop modal-dark hidden" role="dialog" aria-modal="true">
+    <button id="mem-prev-btn" class="mem-arrow-btn mem-arrow-left" aria-label="Предыдущее">◀</button>
+    <div class="polaroid-stage">
+      <div class="polaroid-card" id="polaroid-card">
+        <div class="polaroid-tape" aria-hidden="true"></div>
+        <button id="mem-close-btn" class="polaroid-close" aria-label="Закрыть">✕</button>
+        <div class="polaroid-layout">
+          <div class="polaroid-media-wrap" id="polaroid-media-wrap"></div>
+          <div class="polaroid-text-wrap">
+            <p class="polaroid-caption" id="polaroid-caption"></p>
+            <div class="polaroid-meta">
+              <span class="polaroid-date" id="polaroid-date"></span>
+              <span class="polaroid-counter" id="polaroid-counter"></span>
+            </div>
+          </div>
+        </div>
+        <div id="polaroid-more-hint" class="polaroid-more-hint hidden">
+          ещё воспоминания в этот день — листай ▶
+        </div>
+      </div>
+    </div>
+    <button id="mem-next-btn" class="mem-arrow-btn mem-arrow-right" aria-label="Следующее">▶</button>
+  </div>
+
+  <!-- ========== 5. МОДАЛКА МИНИ-ИГР И ТЕЛЕСКОПА ========== -->
+  <div id="minigame-modal" class="modal-backdrop modal-dark hidden" role="dialog" aria-modal="true">
+    <div class="pixel-window minigame-window">
+      <div class="mg-header">
+        <div>
+          <h3 id="mg-title" class="mg-title">🎮 МИНИ-ИГРЫ</h3>
+          <p id="mg-subtitle" class="mg-subtitle"></p>
+        </div>
+        <button id="mg-close-btn" class="pixel-icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="mg-score-bar" class="mg-score-bar hidden"></div>
+      <div id="mg-stage" class="mg-stage"></div>
+    </div>
+  </div>
+
+  <!-- ========== 6. МОДАЛКА «ЕЩЁ НЕ ВРЕМЯ» / ЗАПИСКИ / ПОДСКАЗКИ ========== -->
+  <div id="info-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="pixel-window info-window">
+      <h3 class="info-title" id="info-title">ЕЩЁ НЕ ВРЕМЯ...</h3>
+      <p class="info-text" id="info-text"></p>
+      <div id="info-countdown" class="countdown-box hidden"></div>
+      <div class="info-actions" id="info-actions">
+        <button id="info-ok-btn" class="pixel-btn pixel-btn-yellow">ПОНЯТНО</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 7. ФИНАЛЬНАЯ СЦЕНА (4 АКТА + СТОРИС) ========== -->
+  <section id="finale-screen" class="screen finale-screen">
+    <!-- Акт 1: Пролёт по карте года -->
+    <div id="finale-act-flyover" class="finale-act hidden">
+      <canvas id="flyover-canvas"></canvas>
+      <div class="flyover-header">
+        <div class="flyover-title-overlay" id="flyover-title">Весь наш 2026 — на одной карте</div>
+        <div class="flyover-season-pill" id="flyover-season-pill">❄️ ЗИМА</div>
+      </div>
+      <button class="finale-next-btn" data-finale-next>ДАЛЬШЕ ▶</button>
+    </div>
+
+    <!-- Акт 2: Сердце из полароидов + статистика -->
+    <div id="finale-act-heart" class="finale-act hidden">
+      <canvas id="heart-stars-canvas"></canvas>
+      <div id="heart-collage-stage" class="heart-collage-stage"></div>
+      <div id="heart-stats-overlay" class="heart-stats-overlay hidden">
+        <div class="stat-item"><strong id="stat-days">365</strong><span>дней</span></div>
+        <div class="stat-item"><strong id="stat-memories">25</strong><span id="stat-memories-label">воспоминаний</span></div>
+        <div class="stat-item"><strong id="stat-months">12</strong><span>месяцев</span></div>
+        <div class="stat-item"><strong>1</strong><span>история — наша</span></div>
+      </div>
+      <button class="finale-next-btn" data-finale-next>ДАЛЬШЕ ▶</button>
+    </div>
+
+    <!-- Акт 3: Конверт с сургучной печатью -> Тёплое письмо -->
+    <div id="finale-act-letter" class="finale-act hidden">
+      <canvas id="letter-bg-canvas"></canvas>
+
+      <!-- Шаг 3А: Запечатанный конверт -->
+      <div id="letter-envelope-stage" class="letter-envelope-stage">
+        <button id="wax-envelope-btn" class="wax-envelope" aria-label="Открыть письмо">
+          <div class="env-back"></div>
+          <div class="env-letter-peek">
+            <span>Письмо для тебя ♥</span>
+          </div>
+          <div class="env-front">
+            <div class="env-address">
+              <span id="envelope-to-label">Для Оли</span>
+              <small id="envelope-from-label">от Дениса ♥</small>
+            </div>
+          </div>
+          <div class="env-flap"></div>
+          <div class="wax-seal" aria-hidden="true">♥</div>
+        </button>
+        <p class="envelope-hint">нажми на печать, чтобы открыть письмо</p>
+      </div>
+
+      <!-- Шаг 3Б: Раскрывшийся лист письма -->
+      <div id="letter-paper-wrap" class="letter-paper-wrap hidden">
+        <div class="letter-paper">
+          <h2 class="letter-heading" id="letter-heading">Спасибо за этот год, Оля!</h2>
+          <div id="letter-voice-bar" class="voice-bar hidden">
+            <button id="letter-voice-play" class="voice-play-btn" aria-label="Воспроизвести голосовое">▶</button>
+            <span class="voice-label">🎤 ГОЛОСОВОЕ</span>
+            <div class="voice-waveform" id="letter-voice-wave"></div>
+            <span class="voice-time" id="letter-voice-time">0:00</span>
+          </div>
+          <div id="letter-body" class="letter-body"></div>
+          <div id="letter-signature" class="letter-signature hidden"></div>
+        </div>
+      </div>
+
+      <button class="finale-next-btn" data-finale-next>ДАЛЬШЕ ▶</button>
+    </div>
+
+    <!-- Акт 4: Титры + Видео для сторис -->
+    <div id="finale-act-credits" class="finale-act hidden">
+      <canvas id="credits-stars-canvas"></canvas>
+      <div class="credits-viewport">
+        <div id="credits-roll" class="credits-roll"></div>
+      </div>
+      <button id="credits-skip-btn" class="finale-next-btn">ПРОПУСТИТЬ ▶</button>
+      <div id="credits-end-actions" class="credits-end-actions hidden">
+        <button id="open-stories-btn" class="pixel-btn pixel-btn-yellow">🎬 ВИДЕО ДЛЯ СТОРИС</button>
+        <button id="replay-finale-btn" class="pixel-btn pixel-btn-purple">↻ СМОТРЕТЬ ЕЩЁ РАЗ</button>
+        <button id="back-to-map-finale-btn" class="pixel-btn pixel-btn-light">🗺 НА КАРТУ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 8. ГЕНЕРАТОР ВИДЕО / ОТКРЫТКИ ДЛЯ СТОРИС (9:16) ========== -->
+  <div id="stories-modal" class="modal-backdrop modal-dark hidden" role="dialog" aria-modal="true">
+    <div class="pixel-window stories-window">
+      <div class="stories-header">
+        <h3>🎬 ВИДЕО ДЛЯ СТОРИС</h3>
+        <button id="stories-close-btn" class="pixel-icon-btn" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="stories-preview-wrap">
+        <canvas id="stories-canvas" width="540" height="960"></canvas>
+      </div>
+      <p class="stories-status" id="stories-status">Нажми «Записать видео» — скачается ролик 9:16 для сторис!</p>
+      <div class="stories-actions">
+        <button id="stories-record-btn" class="pixel-btn pixel-btn-yellow">● ЗАПИСАТЬ ВИДЕО</button>
+        <button id="stories-png-btn" class="pixel-btn pixel-btn-purple">🖼 СОХРАНИТЬ ОТКРЫТКУ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Скрипты игры -->
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/minigames.js"></script>
+  <script src="js/finale.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
