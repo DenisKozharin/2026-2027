@@ -174,6 +174,10 @@ window.WorldEngine = (function () {
   let walkTarget = null;
   let autoPath = [];
   let onAutoArrive = null;
+  let steerSide = 0;
+  let steerClearTimer = 0;
+  let stuckTimer = 0;
+  let lastProgressDist = Infinity;
 
   // Очередь диалогов (поддерживает реплики отдельно над Денисом и над Олей!)
   let speech = { text: "", who: "both", timer: 0 };
@@ -298,29 +302,31 @@ window.WorldEngine = (function () {
     // Интерактивчики и лавки мини-игр (у каждого чёткий ярлык!)
     interactives = [
       { id: "mailbox",     kind: "mailbox",      x: 245,  y: roadY(245) + 66,  badge: "💌 Почта",     actionText: "💌 ПОЧИТАТЬ ЗАПИСКУ",      solid: true,  r: 14 },
-      { id: "snowman",     kind: "snowman",      x: 515,  y: roadY(515) + 84,  badge: "☃️ Снеговик",  actionText: "☃️ ПОПРАВИТЬ МОРКОВКУ",    solid: true,  r: 16 },
-      { id: "hamster",     kind: "hamster",      x: 660,  y: roadY(660) + 92,  badge: "🐹 Джунгарик", actionText: "🐹 ПОГЛАДИТЬ ДЖУНГАРИКА",  solid: false, r: 12 },
+      { id: "snowman",     kind: "snowman",      x: 485,  y: roadY(485) - 106, badge: "☃️ Снеговик",  actionText: "☃️ ПОПРАВИТЬ МОРКОВКУ",    solid: true,  r: 16 },
       { id: "game_cocoa",  kind: "stall_cocoa",  x: 805,  y: roadY(805) + 84,  badge: "🎮 Какао",     actionText: "🎮 ИГРАТЬ: ЛОВИ КАКАО",    solid: true,  r: 22 },
-      { id: "cat",         kind: "cat",          x: 1510, y: roadY(1510) - 96, badge: "🐱 Котик",     actionText: "🐱 ПОГЛАДИТЬ КОТИКА",      solid: false, r: 12 },
+      { id: "cat",         kind: "cat",          x: 1510, y: roadY(1510) - 96, badge: "🐱 Котик",     actionText: "🐱 ПОСМОТРЕТЬ КОТИКА",     solid: false, r: 12 },
       { id: "well",        kind: "well",         x: 1965, y: roadY(1965) - 96, badge: "✨ Колодец",   actionText: "✨ БРОСИТЬ МОНЕТКУ",       solid: true,  r: 22 },
       { id: "bunny",       kind: "bunny",        x: 2060, y: roadY(2060) + 86, badge: "🐰 Зайчик",    actionText: "🐰 НАЖАТЬ НА ЗАЙЧИКА",     solid: false, r: 14 },
       { id: "game_memory", kind: "stall_memory", x: 2305, y: roadY(2305) + 86, badge: "🎮 Пары",      actionText: "🎮 ИГРАТЬ: НАЙДИ ПАРУ",    solid: true,  r: 22 },
+      { id: "game_kart",   kind: "stall_kart",   x: 2485, y: roadY(2485) - 92, badge: "🏎️ Картинг",   actionText: "🏎️ ИГРАТЬ: МАРИО КАРТ",    solid: true,  r: 22 },
       { id: "ducks",       kind: "pier_sign",    x: 2940, y: 535,              badge: "🦆 Уточки",    actionText: "🦆 ПОКОРМИТЬ УТОЧЕК",      solid: false, r: 0  },
       { id: "game_flight", kind: "stall_flight", x: 3255, y: roadY(3255) + 88, badge: "🎮 Полёт",     actionText: "🎮 ИГРАТЬ: ЗВЁЗДНЫЙ ПОЛЁТ", solid: true,  r: 22 },
       { id: "campfire",    kind: "campfire",     x: 3945, y: roadY(3945) + 92, badge: "🔥 Костёр",    actionText: "🔥 ПОГРЕТЬСЯ У КОСТРА",    solid: true,  r: 18 },
+      { id: "hamster",     kind: "hamster",      x: 4305, y: roadY(4305) - 86, badge: "🐹 Джунгарик", actionText: "🐹 ФОТО ДЖУНГАРИКА",       solid: false, r: 12 },
       { id: "telescope",   kind: "telescope",    x: 4725, y: roadY(4725) - 96, badge: "🔭 Телескоп",  actionText: "🔭 ПОСМОТРЕТЬ НА ЗВЁЗДЫ",  solid: true,  r: 14 },
       { id: "cheburashka", kind: "cheburashka",  x: 4970, y: roadY(4970) - 86, badge: "🍊 Чебурашка", actionText: "🍊 УГОСТИТЬСЯ АПЕЛЬСИНОМ", solid: true,  r: 22 },
       { id: "xmas_tree",   kind: "xmas_tree",    x: FINALE_PLAZA.x - 10, y: FINALE_PLAZA.y - 125, badge: "🎄 Ёлка", actionText: "🎄 ЗАПУСТИТЬ САЛЮТ", solid: true, r: 22 }
     ];
     hamsterRef = interactives.find((x) => x.id === "hamster") || null;
 
+    const savedSec = cbs && cbs.initialCollectedSecrets ? cbs.initialCollectedSecrets : null;
     secrets = [
-      { id: 0, x: 430,  y: roadY(430) - 210, collected: false },
-      { id: 1, x: 1320, y: roadY(1320) + 235, collected: false },
-      { id: 2, x: 2110, y: roadY(2110) - 210, collected: false },
-      { id: 3, x: 2820, y: roadY(2820) + 245, collected: false },
-      { id: 4, x: 3760, y: roadY(3760) - 220, collected: false },
-      { id: 5, x: 4990, y: roadY(4990) - 185, collected: false }
+      { id: 0, x: 430,  y: roadY(430) - 210, collected: savedSec ? savedSec.has(0) : false },
+      { id: 1, x: 1320, y: roadY(1320) + 235, collected: savedSec ? savedSec.has(1) : false },
+      { id: 2, x: 2110, y: roadY(2110) - 210, collected: savedSec ? savedSec.has(2) : false },
+      { id: 3, x: 2820, y: roadY(2820) + 245, collected: savedSec ? savedSec.has(3) : false },
+      { id: 4, x: 3760, y: roadY(3760) - 220, collected: savedSec ? savedSec.has(4) : false },
+      { id: 5, x: 4990, y: roadY(4990) - 185, collected: savedSec ? savedSec.has(5) : false }
     ];
 
     // Уютные домики + заборчики + клумбы
@@ -731,6 +737,10 @@ window.WorldEngine = (function () {
     autoPath = [];
     onAutoArrive = null;
     walkTarget = null;
+    steerSide = 0;
+    steerClearTimer = 0;
+    stuckTimer = 0;
+    lastProgressDist = Infinity;
   }
 
   function handleWorldHover(clientX, clientY, canvas) {
@@ -800,6 +810,10 @@ window.WorldEngine = (function () {
 
     autoPath = [];
     onAutoArrive = null;
+    steerSide = 0;
+    steerClearTimer = 0;
+    stuckTimer = 0;
+    lastProgressDist = Infinity;
     const clampedX = Math.max(50, Math.min(WORLD_W - 50, wx));
     const clampedY = Math.max(90, Math.min(WORLD_H - 90, wy));
     clickMarker = { x: clampedX, y: clampedY, timer: 0.55, maxTimer: 0.55 };
@@ -912,18 +926,114 @@ window.WorldEngine = (function () {
     const mag = Math.hypot(dx, dy);
     if (mag > 0.05) {
       kissTimer = 0;
-      const nx = (dx / Math.max(1, mag)) * speed * dt;
-      const ny = (dy / Math.max(1, mag)) * speed * dt;
+      const dirX = dx / Math.max(1, mag);
+      const dirY = dy / Math.max(1, mag);
+      const stepLen = speed * dt;
+      const nx = dirX * stepLen;
+      const ny = dirY * stepLen;
+      let moveX = dirX;
+      let moveY = dirY;
 
-      const canX = autoPath.length > 0 || !isBlocked(him.x + nx, him.y);
-      const canY = autoPath.length > 0 || !isBlocked(him.x, him.y + ny);
-      if (canX) him.x += nx;
-      if (canY) him.y += ny;
-      if (!canX && !canY && walkTarget) walkTarget = null;
+      if (autoPath.length > 0) {
+        him.x += nx;
+        him.y += ny;
+      } else if (!isBlocked(him.x + nx, him.y + ny)) {
+        // Прямой путь свободен
+        him.x += nx;
+        him.y += ny;
+        if (steerSide !== 0) {
+          steerClearTimer += dt;
+          if (steerClearTimer > 0.25) {
+            steerSide = 0;
+            steerClearTimer = 0;
+          }
+        }
+      } else if (walkTarget) {
+        // Умный обход препятствия при ходьбе кликом!
+        steerClearTimer = 0;
+        const baseAng = Math.atan2(dirY, dirX);
+        const angles = [0.55, 0.95, 1.35, 1.75, 2.15];
+        const lookDist = Math.max(stepLen + 14, 24);
+        let chosen = null;
+
+        // Если сторона обхода ещё не выбрана — сравниваем оба направления с небольшим просмотром вперёд
+        if (steerSide === 0) {
+          for (const a of angles) {
+            const pAng = baseAng + a;
+            const mAng = baseAng - a;
+            const pFree = !isBlocked(him.x + Math.cos(pAng) * lookDist, him.y + Math.sin(pAng) * lookDist) &&
+                          !isBlocked(him.x + Math.cos(pAng) * stepLen, him.y + Math.sin(pAng) * stepLen);
+            const mFree = !isBlocked(him.x + Math.cos(mAng) * lookDist, him.y + Math.sin(mAng) * lookDist) &&
+                          !isBlocked(him.x + Math.cos(mAng) * stepLen, him.y + Math.sin(mAng) * stepLen);
+            if (pFree && mFree) {
+              // Выбираем сторону ближе к цели
+              const pDist = Math.hypot(walkTarget.x - (him.x + Math.cos(pAng) * 28), walkTarget.y - (him.y + Math.sin(pAng) * 28));
+              const mDist = Math.hypot(walkTarget.x - (him.x + Math.cos(mAng) * 28), walkTarget.y - (him.y + Math.sin(mAng) * 28));
+              steerSide = pDist <= mDist ? 1 : -1;
+              break;
+            } else if (pFree) {
+              steerSide = 1;
+              break;
+            } else if (mFree) {
+              steerSide = -1;
+              break;
+            }
+          }
+        }
+
+        const sides = steerSide !== 0 ? [steerSide, -steerSide] : [1, -1];
+        outer:
+        for (const s of sides) {
+          for (const a of angles) {
+            const ang = baseAng + s * a;
+            const cx = Math.cos(ang) * stepLen;
+            const cy = Math.sin(ang) * stepLen;
+            if (!isBlocked(him.x + cx, him.y + cy)) {
+              chosen = { x: cx, y: cy, dirX: Math.cos(ang), dirY: Math.sin(ang), side: s };
+              break outer;
+            }
+          }
+        }
+
+        if (chosen) {
+          him.x += chosen.x;
+          him.y += chosen.y;
+          moveX = chosen.dirX;
+          moveY = chosen.dirY;
+          steerSide = chosen.side;
+        } else {
+          // Фоллбэк: скольжение по одной оси (без застревания внутри объекта)
+          const canX = !isBlocked(him.x + nx, him.y);
+          const canY = !isBlocked(him.x, him.y + ny);
+          if (canX) him.x += nx;
+          else if (canY) him.y += ny;
+        }
+      } else {
+        // Ручное управление (WASD / стрелки / джойстик): аккуратное скольжение вдоль стенки
+        if (!isBlocked(him.x + nx, him.y)) him.x += nx;
+        else if (!isBlocked(him.x, him.y + ny)) him.y += ny;
+      }
+
+      // Проверка застревания для walkTarget (если кликнули прямо в озеро или внутрь дома)
+      if (walkTarget) {
+        const curDist = Math.hypot(walkTarget.x - him.x, walkTarget.y - him.y);
+        if (curDist < lastProgressDist - 1.5) {
+          lastProgressDist = curDist;
+          stuckTimer = 0;
+        } else {
+          stuckTimer += dt;
+          if (stuckTimer > 0.75) {
+            walkTarget = null;
+            steerSide = 0;
+            stuckTimer = 0;
+            lastProgressDist = Infinity;
+          }
+        }
+      }
 
       him.moving = true;
-      if (Math.abs(dx) >= Math.abs(dy)) him.dir = dx >= 0 ? "right" : "left";
-      else him.dir = dy >= 0 ? "down" : "up";
+      if (Math.abs(moveX) >= Math.abs(moveY)) him.dir = moveX >= 0 ? "right" : "left";
+      else him.dir = moveY >= 0 ? "down" : "up";
 
       him.stepTimer += dt * (speed > 300 ? 11 : 7.5);
       him.frame = Math.floor(him.stepTimer) % 4;
@@ -943,11 +1053,14 @@ window.WorldEngine = (function () {
       him.frame = 0;
     }
 
-    // 2. Проверка перехода через арку сезона -> живой диалог Оли и Дениса!
+    // 2. Проверка перехода через арку сезона -> музыка сезона + живой диалог!
     if (isInteractive) {
       const curZone = getZoneAt(him.x);
       if (curZone.id !== lastZoneId) {
         lastZoneId = curZone.id;
+        if (window.SoundEngine && window.SoundEngine.setSeason) {
+          window.SoundEngine.setSeason(curZone.name);
+        }
         const dialogues = window.GAME_CONFIG.seasonDialogues || {};
         if (dialogues[curZone.id] && !triggeredSeasons.has(curZone.id)) {
           triggeredSeasons.add(curZone.id);
@@ -1013,7 +1126,7 @@ window.WorldEngine = (function () {
           spawnSparkBurst(sec.x, sec.y - 10, 26, ["#ffd43b", "#fff9db", "#ff6b8b"]);
           const collectedCnt = secrets.filter((s) => s.collected).length;
           say(`Найдена секретная звёздочка! (${collectedCnt}/${secrets.length}) ⭐`, 3.2, "both");
-          callbacks.onSecretCollected(collectedCnt, secrets.length);
+          callbacks.onSecretCollected(collectedCnt, secrets.length, sec.id);
         }
       }
 

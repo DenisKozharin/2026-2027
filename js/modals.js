@@ -12,6 +12,7 @@ window.ModalsUI = (function () {
   let currentMonthIdx = 0;
   let currentMonthMemories = []; // ВСЕ воспоминания месяца подряд (хронологически)
   let currentMemIdx = 0;
+  let standaloneMode = false;
   let onStateUpdate = () => {};
   let getViewedSet = () => new Set();
   let markMemoryViewed = () => {};
@@ -299,19 +300,32 @@ window.ModalsUI = (function () {
   }
 
   function openMonthPolaroidAt(monthIndex, flatIdx) {
+    standaloneMode = false;
     currentMonthIdx = monthIndex;
     currentMemIdx = Math.max(0, Math.min(currentMonthMemories.length - 1, flatIdx));
     renderPolaroid();
     document.getElementById("memory-modal").classList.remove("hidden");
   }
 
+  function openStandaloneMedia({ type, src, caption = "", dateLabel = "" }) {
+    if (!src) return;
+    standaloneMode = true;
+    const item = { type, src, caption, dateLabel, _standalone: true };
+    renderPolaroidItem(item);
+    document.getElementById("memory-modal").classList.remove("hidden");
+  }
+
   function renderPolaroid() {
-    const cfg = window.GAME_CONFIG;
-    const month = cfg.months[currentMonthIdx];
     const item = currentMonthMemories[currentMemIdx];
     if (!item) return;
-
     markMemoryViewed(item._key);
+    renderPolaroidItem(item);
+  }
+
+  function renderPolaroidItem(item) {
+    const cfg = window.GAME_CONFIG;
+    const month = cfg.months[currentMonthIdx];
+    if (!item) return;
 
     stopModalMedia();
     const mediaWrap = document.getElementById("polaroid-media-wrap");
@@ -425,32 +439,40 @@ window.ModalsUI = (function () {
     }
 
     document.getElementById("polaroid-caption").textContent = item.caption || "";
-    const dt = new Date(cfg.year || 2026, currentMonthIdx, item.day);
-    const dow = WEEKDAYS_FULL[dt.getDay()];
-    document.getElementById("polaroid-date").textContent =
-      `${item.day} ${MONTH_GENITIVE[currentMonthIdx]}, ${dow}`;
-
-    const total = currentMonthMemories.length;
-    document.getElementById("polaroid-counter").textContent =
-      total > 1 ? `${currentMemIdx + 1} / ${total}` : "";
-
     const prevBtn = document.getElementById("mem-prev-btn");
     const nextBtn = document.getElementById("mem-next-btn");
     const hint = document.getElementById("polaroid-more-hint");
 
-    prevBtn.classList.toggle("hidden", total <= 1 || currentMemIdx === 0);
-    nextBtn.classList.toggle("hidden", total <= 1 || currentMemIdx >= total - 1);
-
-    if (total > 1 && currentMemIdx < total - 1) {
-      const rem = total - 1 - currentMemIdx;
-      const word = window.pluralRu(rem, "воспоминание", "воспоминания", "воспоминаний");
-      hint.textContent = `дальше ещё ${rem} ${word} за ${month.name.toLowerCase()} — листай ▶`;
-      hint.classList.remove("hidden");
-    } else if (total > 1 && currentMemIdx === total - 1) {
-      hint.textContent = `это последнее воспоминание за ${month.name.toLowerCase()} ♥`;
-      hint.classList.remove("hidden");
-    } else {
+    if (item._standalone) {
+      document.getElementById("polaroid-date").textContent = item.dateLabel || "";
+      document.getElementById("polaroid-counter").textContent = "";
+      prevBtn.classList.add("hidden");
+      nextBtn.classList.add("hidden");
       hint.classList.add("hidden");
+    } else {
+      const dt = new Date(cfg.year || 2026, currentMonthIdx, item.day);
+      const dow = WEEKDAYS_FULL[dt.getDay()];
+      document.getElementById("polaroid-date").textContent =
+        `${item.day} ${MONTH_GENITIVE[currentMonthIdx]}, ${dow}`;
+
+      const total = currentMonthMemories.length;
+      document.getElementById("polaroid-counter").textContent =
+        total > 1 ? `${currentMemIdx + 1} / ${total}` : "";
+
+      prevBtn.classList.toggle("hidden", total <= 1 || currentMemIdx === 0);
+      nextBtn.classList.toggle("hidden", total <= 1 || currentMemIdx >= total - 1);
+
+      if (total > 1 && currentMemIdx < total - 1) {
+        const rem = total - 1 - currentMemIdx;
+        const word = window.pluralRu(rem, "воспоминание", "воспоминания", "воспоминаний");
+        hint.textContent = `дальше ещё ${rem} ${word} за ${month.name.toLowerCase()} — листай ▶`;
+        hint.classList.remove("hidden");
+      } else if (total > 1 && currentMemIdx === total - 1) {
+        hint.textContent = `это последнее воспоминание за ${month.name.toLowerCase()} ♥`;
+        hint.classList.remove("hidden");
+      } else {
+        hint.classList.add("hidden");
+      }
     }
 
     const card = document.getElementById("polaroid-card");
@@ -459,6 +481,7 @@ window.ModalsUI = (function () {
   }
 
   function stepPolaroid(delta) {
+    if (standaloneMode) return;
     const next = currentMemIdx + delta;
     if (next < 0 || next >= currentMonthMemories.length) return;
     stopModalMedia();
@@ -482,8 +505,11 @@ window.ModalsUI = (function () {
     stopModalMedia();
     window.SoundEngine.sfxClick();
     document.getElementById("memory-modal").classList.add("hidden");
-    renderCalendar(currentMonthIdx);
-    onStateUpdate();
+    if (!standaloneMode) {
+      renderCalendar(currentMonthIdx);
+      onStateUpdate();
+    }
+    standaloneMode = false;
   }
 
   // Информационная модалка (таймер до Нового года / подсказка по управлению)
@@ -539,6 +565,7 @@ window.ModalsUI = (function () {
   return {
     init,
     openMonth,
+    openStandaloneMedia,
     showInfoModal,
     closeInfoModal
   };

@@ -12,7 +12,7 @@ window.MiniGames = (function () {
   let cleanupFns = [];
 
   const BEST_KEY = "pixel_year_minigames_best_v1";
-  let bestScores = { cocoa: 0, memory: 999, flight: 0 };
+  let bestScores = { cocoa: 0, memory: 999, flight: 0, kart: 0 };
 
   try {
     const saved = JSON.parse(localStorage.getItem(BEST_KEY) || "{}");
@@ -63,6 +63,11 @@ window.MiniGames = (function () {
           <strong>Звёздный полёт</strong>
           <small>Рекорд: ${bestScores.flight} ${window.pluralRu(bestScores.flight, "звезда", "звезды", "звёзд")}</small>
         </button>
+        <button class="mg-menu-card" data-play="kart">
+          <span class="mg-menu-icon">🏎️</span>
+          <strong>Марио Карт</strong>
+          <small>Рекорд: ${bestScores.kart || 0} очк.</small>
+        </button>
       </div>
     `;
     stage.querySelectorAll("[data-play]").forEach((btn) => {
@@ -80,6 +85,7 @@ window.MiniGames = (function () {
     if (type === "cocoa") startCocoaGame();
     else if (type === "memory") startMemoryGame();
     else if (type === "flight") startFlightGame();
+    else if (type === "kart") startKartGame();
     else if (type === "telescope") startTelescopeView();
   }
 
@@ -529,6 +535,401 @@ window.MiniGames = (function () {
         ctx.font = "bold 18px 'EpilepsySans', monospace";
         ctx.textAlign = "center";
         ctx.fillText("ТАПНИ ИЛИ ПРОБЕЛ ДЛЯ СТАРТА!", W / 2, H / 2 + 78);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* ========================================================================
+     МИНИ-ИГРА 4: «МАРИО КАРТ» (РЕТРО-ГОНКА НА ДВОИХ!)
+     ======================================================================== */
+  function startKartGame() {
+    document.getElementById("mg-title").textContent = "🏎️ МАРИО КАРТ";
+    document.getElementById("mg-subtitle").textContent = "Рули стрелками, A/D или пальцем — собирай монетки и ускорения, обгоняй соперников до финиша!";
+    const scoreBar = document.getElementById("mg-score-bar");
+    scoreBar.classList.remove("hidden");
+
+    const stage = document.getElementById("mg-stage");
+    stage.innerHTML = `<canvas id="mg-canvas" width="420" height="390" class="mg-canvas"></canvas>`;
+    const canvas = document.getElementById("mg-canvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const ROAD_W = 240;
+    const ROAD_X = (W - ROAD_W) * 0.5;
+    const LANE_W = ROAD_W / 3;
+    const FINISH_DIST = 1000;
+
+    let playerX = W * 0.5;
+    let targetX = null;
+    const playerY = H - 72;
+    let scroll = 0;
+    let dist = 0;
+    let speed = 265;
+    let baseSpeed = 265;
+    let boostTimer = 0;
+    let spinTimer = 0;
+    let score = 0;
+    let timeElapsed = 0;
+    let finished = false;
+    let spawnTimer = 0.55;
+    const entities = []; // coins, hearts, boosts, rivals, bananas
+    const pops = [];
+    const keys = {};
+
+    const onKeyDown = (e) => { keys[e.code] = true; };
+    const onKeyUp = (e) => { keys[e.code] = false; };
+    const onBlur = () => { Object.keys(keys).forEach((k) => { keys[k] = false; }); };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+
+    const handleMove = (clientX) => {
+      const rect = canvas.getBoundingClientRect();
+      targetX = ((clientX - rect.left) / rect.width) * W;
+    };
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse" || e.buttons > 0) handleMove(e.clientX);
+    });
+    canvas.addEventListener("pointerdown", (e) => handleMove(e.clientX));
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches[0]) handleMove(e.touches[0].clientX);
+    }, { passive: true });
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      if (e.touches[0]) handleMove(e.touches[0].clientX);
+    }, { passive: false });
+
+    cleanupFns.push(() => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    });
+
+    function laneCenter(laneIdx) {
+      return ROAD_X + LANE_W * (laneIdx + 0.5);
+    }
+
+    function spawnRow() {
+      const lanes = [0, 1, 2];
+      // Случайное препятствие (не больше 2 полос занято, чтобы всегда был проезд!)
+      const roll = Math.random();
+      if (roll < 0.52) {
+        const obsLane = lanes[Math.floor(Math.random() * 3)];
+        const isRival = Math.random() < 0.6;
+        entities.push({
+          kind: isRival ? "rival" : "banana",
+          color: Math.random() < 0.5 ? "#339af0" : "#51cf66",
+          x: laneCenter(obsLane),
+          y: -46,
+          vy: isRival ? 125 : 0
+        });
+        const free = lanes.filter((l) => l !== obsLane);
+        if (Math.random() < 0.72) {
+          const itemLane = free[Math.floor(Math.random() * free.length)];
+          const r2 = Math.random();
+          entities.push({
+            kind: r2 < 0.2 ? "boost" : (r2 < 0.42 ? "heart" : "coin"),
+            x: laneCenter(itemLane),
+            y: -40,
+            vy: 0
+          });
+        }
+      } else if (roll < 0.8) {
+        const itemLane = lanes[Math.floor(Math.random() * 3)];
+        entities.push({
+          kind: Math.random() < 0.35 ? "boost" : "coin",
+          x: laneCenter(itemLane),
+          y: -36,
+          vy: 0
+        });
+      } else {
+        // Две монетки в ряд или два соперника с одним чистым проездом
+        const clearLane = lanes[Math.floor(Math.random() * 3)];
+        lanes.forEach((l) => {
+          if (l !== clearLane) {
+            entities.push({
+              kind: "rival",
+              color: l === 0 ? "#845ef7" : "#20c997",
+              x: laneCenter(l),
+              y: -50 - (l * 18),
+              vy: 110
+            });
+          } else {
+            entities.push({ kind: "heart", x: laneCenter(l), y: -42, vy: 0 });
+          }
+        });
+      }
+    }
+
+    function drawPixelKart(x, y, bodyCol, accentCol, tilt = 0, isPlayer = false) {
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y));
+      if (tilt) ctx.rotate(tilt);
+
+      // Тень
+      ctx.fillStyle = "rgba(0,0,0,0.32)";
+      ctx.fillRect(-16, -20, 34, 46);
+
+      // Колёса
+      ctx.fillStyle = "#1c1820";
+      ctx.fillRect(-19, -15, 7, 13);
+      ctx.fillRect(12, -15, 7, 13);
+      ctx.fillRect(-19, 6, 7, 14);
+      ctx.fillRect(12, 6, 7, 14);
+
+      // Корпус карта
+      ctx.fillStyle = bodyCol;
+      ctx.fillRect(-14, -22, 28, 44);
+      ctx.strokeStyle = "#1c1820";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-14, -22, 28, 44);
+
+      // Полоса и спойлер
+      ctx.fillStyle = accentCol;
+      ctx.fillRect(-4, -20, 8, 40);
+      ctx.fillRect(-15, 17, 30, 6);
+
+      if (isPlayer) {
+        // Оля и Денис в шлемах/головах рядом!
+        ctx.fillStyle = "#8b6944"; // Денис
+        ctx.fillRect(-10, -4, 9, 9);
+        ctx.fillStyle = "#f5cfb3";
+        ctx.fillRect(-9, -6, 7, 4);
+        ctx.fillStyle = "#e4c579"; // Оля
+        ctx.fillRect(1, -4, 9, 9);
+        ctx.fillStyle = "#f8d8c0";
+        ctx.fillRect(2, -6, 7, 4);
+        if (boostTimer > 0) {
+          ctx.fillStyle = Math.random() < 0.5 ? "#ffd43b" : "#ff6b1a";
+          ctx.fillRect(-8, 23, 6, 12 + Math.random() * 8);
+          ctx.fillRect(2, 23, 6, 12 + Math.random() * 8);
+        }
+      } else {
+        ctx.fillStyle = "#f8f9fa";
+        ctx.fillRect(-6, -6, 12, 10);
+      }
+
+      ctx.restore();
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      if (activeGame !== "kart") return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (!finished) {
+        timeElapsed += dt;
+        if (boostTimer > 0) boostTimer -= dt;
+        if (spinTimer > 0) spinTimer -= dt;
+
+        baseSpeed = 265 + (dist / FINISH_DIST) * 110;
+        const targetSpd = spinTimer > 0 ? 115 : (boostTimer > 0 ? baseSpeed + 165 : baseSpeed);
+        speed += (targetSpd - speed) * Math.min(1, dt * 6);
+
+        const moveDist = speed * dt;
+        scroll += moveDist;
+        dist += moveDist * 0.14;
+
+        let steer = 0;
+        if (keys["ArrowLeft"] || keys["KeyA"]) { steer -= 1; targetX = null; }
+        if (keys["ArrowRight"] || keys["KeyD"]) { steer += 1; targetX = null; }
+        if (steer !== 0) {
+          playerX += steer * 265 * dt;
+        } else if (targetX !== null) {
+          playerX += (targetX - playerX) * Math.min(1, dt * 13);
+        }
+        playerX = Math.max(ROAD_X + 24, Math.min(ROAD_X + ROAD_W - 24, playerX));
+
+        spawnTimer -= dt;
+        if (spawnTimer <= 0 && dist < FINISH_DIST - 45) {
+          spawnRow();
+          spawnTimer = Math.max(0.46, 0.88 - (dist / FINISH_DIST) * 0.34);
+        }
+
+        for (let i = entities.length - 1; i >= 0; i--) {
+          const e = entities[i];
+          e.y += (speed - e.vy) * dt;
+          const dx = Math.abs(e.x - playerX);
+          const dy = Math.abs(e.y - playerY);
+
+          if (dx < 29 && dy < 32) {
+            if (e.kind === "coin") {
+              score += 10;
+              window.SoundEngine.sfxKartCoin();
+              pops.push({ x: e.x, y: e.y, text: "+10", color: "#ffd43b", life: 0.7 });
+              entities.splice(i, 1);
+              continue;
+            } else if (e.kind === "heart") {
+              score += 20;
+              window.SoundEngine.sfxSparkle();
+              pops.push({ x: e.x, y: e.y, text: "+20 ♥", color: "#ff8fab", life: 0.75 });
+              entities.splice(i, 1);
+              continue;
+            } else if (e.kind === "boost") {
+              boostTimer = 1.65;
+              score += 15;
+              window.SoundEngine.sfxKartBoost();
+              pops.push({ x: e.x, y: e.y, text: "ТУРБО!", color: "#ffe066", life: 0.8 });
+              entities.splice(i, 1);
+              continue;
+            } else if (spinTimer <= 0) {
+              spinTimer = 0.75;
+              boostTimer = 0;
+              score = Math.max(0, score - 5);
+              window.SoundEngine.sfxKartHit();
+              pops.push({ x: playerX, y: playerY - 26, text: "ОЙ!", color: "#ff6b6b", life: 0.8 });
+              entities.splice(i, 1);
+              continue;
+            }
+          }
+          if (e.y > H + 60) entities.splice(i, 1);
+        }
+
+        for (let i = pops.length - 1; i >= 0; i--) {
+          pops[i].y -= 42 * dt;
+          pops[i].life -= dt;
+          if (pops[i].life <= 0) pops.splice(i, 1);
+        }
+
+        if (dist >= FINISH_DIST) {
+          dist = FINISH_DIST;
+          finished = true;
+          const timeBonus = Math.max(0, Math.round((45 - timeElapsed) * 3));
+          score += timeBonus;
+          if (score > (bestScores.kart || 0)) {
+            bestScores.kart = score;
+            saveBest();
+          }
+          window.SoundEngine.sfxWin();
+          showEndOverlay(
+            stage,
+            `ФИНИШ! ${score} очк.`,
+            `Время: ${timeElapsed.toFixed(1)}с · Рекорд: ${bestScores.kart} · Оля и Денис — чемпионы трассы! 🏆`,
+            () => openGame("kart")
+          );
+        }
+      }
+
+      const pct = Math.min(100, Math.round((dist / FINISH_DIST) * 100));
+      scoreBar.innerHTML = `<span>Очки: <strong>${score}</strong></span><span>Финиш: <strong>${pct}%</strong></span><span>Рекорд: <strong>${bestScores.kart || 0}</strong></span>`;
+
+      // Отрисовка газона и обочин
+      ctx.fillStyle = "#5ea84f";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#529944";
+      for (let y = (scroll % 48) - 48; y < H; y += 48) {
+        ctx.fillRect(0, y, W, 24);
+      }
+
+      // Ёлочки по обочинам
+      for (let i = 0; i < 8; i++) {
+        const ty = ((i * 78 + scroll * 0.95) % (H + 96)) - 48;
+        const leftX = 36 + (i % 2) * 18;
+        const rightX = W - 36 - (i % 2) * 18;
+        [leftX, rightX].forEach((tx) => {
+          ctx.fillStyle = "#3d2515";
+          ctx.fillRect(tx - 4, ty + 6, 8, 10);
+          ctx.fillStyle = "#1f5a46";
+          ctx.fillRect(tx - 14, ty - 8, 28, 16);
+          ctx.fillStyle = "#2e7c5f";
+          ctx.fillRect(tx - 10, ty - 16, 20, 12);
+        });
+      }
+
+      // Асфальт
+      ctx.fillStyle = "#343a40";
+      ctx.fillRect(ROAD_X, 0, ROAD_W, H);
+
+      // Красно-белые поребрики Марио Карта!
+      const curbH = 26;
+      for (let y = (scroll % (curbH * 2)) - curbH * 2; y < H; y += curbH) {
+        const red = Math.floor((y - scroll) / curbH) % 2 === 0;
+        ctx.fillStyle = red ? "#e03131" : "#ffffff";
+        ctx.fillRect(ROAD_X - 10, Math.round(y), 10, curbH + 1);
+        ctx.fillRect(ROAD_X + ROAD_W, Math.round(y), 10, curbH + 1);
+      }
+
+      // Разметка 3 полос
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      for (let y = (scroll % 56) - 56; y < H; y += 56) {
+        ctx.fillRect(ROAD_X + LANE_W - 2, Math.round(y), 4, 28);
+        ctx.fillRect(ROAD_X + LANE_W * 2 - 2, Math.round(y), 4, 28);
+      }
+
+      // Шахматная линия финиша при приближении!
+      const finishScreenY = playerY - ((FINISH_DIST - dist) / 0.14);
+      if (finishScreenY > -40 && finishScreenY < H + 40) {
+        const sq = 16;
+        for (let cx = 0; cx < ROAD_W; cx += sq) {
+          for (let ry = 0; ry < 2; ry++) {
+            ctx.fillStyle = ((cx / sq) + ry) % 2 === 0 ? "#ffffff" : "#1c1820";
+            ctx.fillRect(ROAD_X + cx, Math.round(finishScreenY + ry * sq), sq, sq);
+          }
+        }
+      }
+
+      // Полосы скорости во время турбо!
+      if (boostTimer > 0) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+        for (let i = 0; i < 10; i++) {
+          const lx = ROAD_X + ((i * 53) % ROAD_W);
+          const ly = ((now * 1.4 + i * 71) % H);
+          ctx.fillRect(lx, ly, 3, 28);
+        }
+      }
+
+      // Предметы и соперники
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const e of entities) {
+        if (e.kind === "coin") {
+          ctx.fillStyle = "#1c1820";
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffd43b";
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fff3bf";
+          ctx.fillRect(e.x - 2, e.y - 5, 4, 10);
+        } else if (e.kind === "heart") {
+          const hs = window.PixelSprites.getHeartSprite("#ff4d6d", 3);
+          ctx.drawImage(hs, Math.round(e.x - hs.width / 2), Math.round(e.y - hs.height / 2));
+        } else if (e.kind === "boost") {
+          ctx.fillStyle = "#ffd43b";
+          ctx.fillRect(e.x - 16, e.y - 12, 32, 24);
+          ctx.strokeStyle = "#1c1820";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(e.x - 16, e.y - 12, 32, 24);
+          ctx.fillStyle = "#e03131";
+          ctx.font = "bold 20px 'EpilepsySans', monospace";
+          ctx.fillText("▲▲", e.x, e.y + 1);
+        } else if (e.kind === "banana") {
+          ctx.font = "26px sans-serif";
+          ctx.fillText("🍌", e.x, e.y);
+        } else if (e.kind === "rival") {
+          drawPixelKart(e.x, e.y, e.color, "#fff9db", 0, false);
+        }
+      }
+
+      // Игрок (Оля и Денис!)
+      const spinAngle = spinTimer > 0 ? Math.sin(now * 0.032) * 0.75 : 0;
+      drawPixelKart(playerX, playerY, "#e03131", "#ffd43b", spinAngle, true);
+
+      // Всплывающие надписи
+      ctx.font = "bold 18px 'EpilepsySans', monospace";
+      for (const p of pops) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / 0.8);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
       }
 
       rafId = requestAnimationFrame(loop);

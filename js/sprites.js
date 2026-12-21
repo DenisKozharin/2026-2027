@@ -1392,8 +1392,8 @@ window.PixelSprites = (function () {
   function getStallSprite(theme = "cocoa") {
     const key = `stall_${theme}`;
     if (cache[key]) return cache[key];
-    const c1 = theme === "cocoa" ? "#e03131" : (theme === "memory" ? "#f06595" : "#4c6ef5");
-    const c2 = "#fff9db";
+    const c1 = theme === "cocoa" ? "#e03131" : (theme === "memory" ? "#f06595" : (theme === "kart" ? "#2f9e44" : "#4c6ef5"));
+    const c2 = theme === "kart" ? "#ffd43b" : "#fff9db";
     const pal = { o: "#1c1820", a: c1, b: c2, t: "#8c542c", T: "#5c3419", y: "#ffd43b", w: "#f8f0dc" };
     const grid = [
       "..oooooooooooooooo..",

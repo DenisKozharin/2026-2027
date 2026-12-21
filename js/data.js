@@ -30,8 +30,14 @@ window.GAME_CONFIG = {
   nextYear: 2027,
   subtitle: "игра о нашем 2026",
 
-  // Фоновая музыка (если оставить null — играет уютная встроенная 8-битная мелодия)
-  backgroundMusic: null, // пример: "assets/audio/bgm.mp3"
+  // Фоновая музыка (если оставить null — для каждого сезона играет своя уютная 8-битная мелодия)
+  backgroundMusic: null, // общая запасная песня, например: "assets/audio/bgm.mp3"
+  seasonMusic: {
+    winter: null, // пример: "assets/audio/winter.mp3"
+    spring: null, // пример: "assets/audio/spring.mp3"
+    summer: null, // пример: "assets/audio/summer.mp3"
+    autumn: null  // пример: "assets/audio/autumn.mp3"
+  },
 
   // Настройки финала
   requireAllMonthsForFinale: false, // перед отправкой можно поменять на true
@@ -71,7 +77,8 @@ window.GAME_CONFIG = {
     "Чмок! ♥",
     "Люблю тебя, Оля! ♥",
     "Самая лучшая жена на свете ♥",
-    "Мур-мур ♥",
+    "Давай милушку ♥",
+    "Давай любушку ♥",
     "Оля + Денис = ♥",
     "Ещё один чмок! ♥",
     "Ты — моё счастье ♥"
@@ -99,6 +106,18 @@ window.GAME_CONFIG = {
 
   // Фраза Оли, когда она подходит к хомячку Джунгарику
   hamsterPhrase: "Джунгарик меня веселит",
+
+  // Особые медиа при нажатии на интерактивчики на карте
+  catVideo: {
+    src: "assets/videos/cat.mp4",
+    caption: "Котик передает привет! Мррр-мяу ♥",
+    dateLabel: "котик"
+  },
+  hamsterPhoto: {
+    src: "assets/photos/2026-10-20.jpg",
+    caption: "Джунгарик меня веселит ♥",
+    dateLabel: "20 октября"
+  },
 
   // Фразы Оли и Дениса при нажатии на зайчика
   bunnyPhrases: [
@@ -145,21 +164,21 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-01-01.jpg",
           thumb: "assets/photos/thumbs/2026-01-01.jpg",
-          caption: "1 января 2026 ♥"
+          caption: "Вот так мы начали этот год ♥"
         },
         {
           day: 6,
           type: "photo",
           src: "assets/photos/2026-01-06.jpg",
           thumb: "assets/photos/thumbs/2026-01-06.jpg",
-          caption: "6 января 2026 ♥"
+          caption: "Встретили Чебурашку в реальной жизни 🙈"
         },
         {
-          day: 16,
+          day: 6,
           type: "photo",
-          src: "assets/photos/2026-01-16.jpg",
-          thumb: "assets/photos/thumbs/2026-01-16.jpg",
-          caption: "16 января 2026 ♥"
+          src: "assets/photos/2026-01-06_2.jpg",
+          thumb: "assets/photos/thumbs/2026-01-06_2.jpg",
+          caption: "Побывали в гостях у настоящего Деда Мороза! Ну и заодно в Котлас заглянули!"
         }
       ]
     },
@@ -172,18 +191,39 @@ window.GAME_CONFIG = {
       voice: null,
       memories: [
         {
+          day: 8,
+          type: "photo",
+          src: "assets/photos/2026-02-08_1.jpg",
+          thumb: "assets/photos/thumbs/2026-02-08_1.jpg",
+          caption: "8 февраля 2026 ♥"
+        },
+        {
+          day: 8,
+          type: "photo",
+          src: "assets/photos/2026-02-08_2.jpg",
+          thumb: "assets/photos/thumbs/2026-02-08_2.jpg",
+          caption: "8 февраля 2026 ♥"
+        },
+        {
           day: 14,
           type: "photo",
           src: "assets/photos/2026-02-14_1.jpg",
           thumb: "assets/photos/thumbs/2026-02-14_1.jpg",
-          caption: "14 февраля 2026 ♥"
+          caption: "Вот так началось наше 14 февраля 🩵"
         },
         {
           day: 14,
           type: "photo",
           src: "assets/photos/2026-02-14_2.jpg",
           thumb: "assets/photos/thumbs/2026-02-14_2.jpg",
-          caption: "14 февраля 2026 ♥"
+          caption: "Покушали в нашумевшем дорогом ресторане 😋"
+        },
+        {
+          day: 23,
+          type: "photo",
+          src: "assets/photos/2026-02-23.jpg",
+          thumb: "assets/photos/thumbs/2026-02-23.jpg",
+          caption: "23 февраля 2026 ♥"
         }
       ]
     },
@@ -200,13 +240,13 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-03-08.jpg",
           thumb: "assets/photos/thumbs/2026-03-08.jpg",
-          caption: "8 марта 2026 ♥"
+          caption: "Ты обыграла всех в бильярд 🎱"
         },
         {
           day: 8,
           type: "video",
           src: "assets/videos/2026-03-08.mp4",
-          caption: "8 марта 2026 ♥"
+          caption: "Вот так ты эффектно это сделала ♥"
         }
       ]
     },
@@ -223,14 +263,14 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-04-04.jpg",
           thumb: "assets/photos/thumbs/2026-04-04.jpg",
-          caption: "4 апреля 2026 ♥"
+          caption: "Жалобно просилась домой 🥺"
         },
         {
           day: 23,
           type: "photo",
           src: "assets/photos/2026-04-23.jpg",
           thumb: "assets/photos/thumbs/2026-04-23.jpg",
-          caption: "23 апреля 2026 ♥"
+          caption: "Первый раз посмотрели выступление Артёма 🤩"
         }
       ]
     },
@@ -247,28 +287,28 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-05-07.jpg",
           thumb: "assets/photos/thumbs/2026-05-07.jpg",
-          caption: "7 мая 2026 ♥"
+          caption: "АХАХАХ самая странная фотосессия 🫣"
         },
         {
           day: 16,
           type: "photo",
           src: "assets/photos/2026-05-16.jpg",
           thumb: "assets/photos/thumbs/2026-05-16.jpg",
-          caption: "16 мая 2026 ♥"
+          caption: "Попробовали Марио-карт в реальной жизни 😎"
         },
         {
           day: 17,
           type: "photo",
           src: "assets/photos/2026-05-17.jpg",
           thumb: "assets/photos/thumbs/2026-05-17.jpg",
-          caption: "17 мая 2026 ♥"
+          caption: "Стали лучшей студенческой семьей ❤️"
         },
         {
           day: 28,
           type: "photo",
           src: "assets/photos/2026-05-28.jpg",
           thumb: "assets/photos/thumbs/2026-05-28.jpg",
-          caption: "28 мая 2026 ♥"
+          caption: "Отдохнули в Беломорье ⛵"
         }
       ]
     },
@@ -281,30 +321,36 @@ window.GAME_CONFIG = {
       voice: null,
       memories: [
         {
+          day: 13,
+          type: "video",
+          src: "assets/videos/2026-06-13.mp4",
+          caption: "13 июня 2026 ♥"
+        },
+        {
           day: 16,
           type: "photo",
           src: "assets/photos/2026-06-16.jpg",
           thumb: "assets/photos/thumbs/2026-06-16.jpg",
-          caption: "16 июня 2026 ♥"
+          caption: "Покорили столицу 🏙️"
         },
         {
           day: 17,
           type: "photo",
           src: "assets/photos/2026-06-17.jpg",
           thumb: "assets/photos/thumbs/2026-06-17.jpg",
-          caption: "17 июня 2026 ♥"
+          caption: "Были лучшей семьей на форуме 🪆"
         },
         {
           day: 19,
           type: "video",
           src: "assets/videos/2026-06-19_1.mov",
-          caption: "19 июня 2026 ♥"
+          caption: "Ехали домой с очень страшной собачкой 🫣"
         },
         {
           day: 19,
           type: "video",
           src: "assets/videos/2026-06-19_2.mov",
-          caption: "19 июня 2026 ♥"
+          caption: "У меня был огромный стресс из-за этого..."
         }
       ]
     },
@@ -321,7 +367,13 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-07-11.jpg",
           thumb: "assets/photos/thumbs/2026-07-11.jpg",
-          caption: "11 июля 2026 ♥"
+          caption: "Вместе с Лёшей наслаждались прекрасной погодой и напитками из GUSSI CAFE ☕"
+        },
+        {
+          day: 12,
+          type: "video",
+          src: "assets/videos/2026-07-12.mp4",
+          caption: "12 июля 2026 ♥"
         }
       ]
     },
@@ -338,27 +390,34 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-08-01.jpg",
           thumb: "assets/photos/thumbs/2026-08-01.jpg",
-          caption: "1 августа 2026 ♥"
+          caption: "Снова поехали в Котлас с такой уже миленькой собачкой 🥹"
         },
         {
           day: 2,
           type: "photo",
           src: "assets/photos/2026-08-02.jpg",
           thumb: "assets/photos/thumbs/2026-08-02.jpg",
-          caption: "2 августа 2026 ♥"
+          caption: "Помылись в эстетик бане и наслаждались вкусным арбузом 🍉"
         },
         {
           day: 4,
           type: "photo",
           src: "assets/photos/2026-08-04.jpg",
           thumb: "assets/photos/thumbs/2026-08-04.jpg",
-          caption: "4 августа 2026 ♥"
+          caption: "Открыли для себя Сольвычегодск ☀️"
         },
         {
           day: 6,
           type: "photo",
           src: "assets/photos/2026-08-06.jpg",
           thumb: "assets/photos/thumbs/2026-08-06.jpg",
+          caption: "Навестили бабушек в Глазанихе 👵"
+        },
+        {
+          day: 6,
+          type: "photo",
+          src: "assets/photos/2026-08-06_2.jpg",
+          thumb: "assets/photos/thumbs/2026-08-06_2.jpg",
           caption: "6 августа 2026 ♥"
         },
         {
@@ -366,6 +425,20 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-08-10.jpg",
           thumb: "assets/photos/thumbs/2026-08-10.jpg",
+          caption: "Побывали на самом нашумевшем юбилее 🎂"
+        },
+        {
+          day: 10,
+          type: "photo",
+          src: "assets/photos/2026-08-10_2.jpg",
+          thumb: "assets/photos/thumbs/2026-08-10_2.jpg",
+          caption: "10 августа 2026 ♥"
+        },
+        {
+          day: 10,
+          type: "photo",
+          src: "assets/photos/2026-08-10_3.jpg",
+          thumb: "assets/photos/thumbs/2026-08-10_3.jpg",
           caption: "10 августа 2026 ♥"
         },
         {
@@ -373,7 +446,7 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-08-22.jpg",
           thumb: "assets/photos/thumbs/2026-08-22.jpg",
-          caption: "22 августа 2026 ♥"
+          caption: "Тут ты уехала в экспедицию на Соловки, очень сильно ждал твоего возвращения 🏝️"
         }
       ]
     },
@@ -390,21 +463,21 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-09-05.jpg",
           thumb: "assets/photos/thumbs/2026-09-05.jpg",
-          caption: "5 сентября 2026 ♥"
+          caption: "Вместе с Катей сделали декор для козуль 🍪"
         },
         {
           day: 6,
           type: "photo",
           src: "assets/photos/2026-09-06_1.jpg",
           thumb: "assets/photos/thumbs/2026-09-06_1.jpg",
-          caption: "6 сентября 2026 ♥"
+          caption: "Сделали красивые салфеточки с помощью набойки 🦋"
         },
         {
           day: 6,
           type: "photo",
           src: "assets/photos/2026-09-06_2.jpg",
           thumb: "assets/photos/thumbs/2026-09-06_2.jpg",
-          caption: "6 сентября 2026 ♥"
+          caption: "Тут видно красоту (и это я не про салфетку) ♥"
         }
       ]
     },
@@ -421,14 +494,21 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-10-08.jpg",
           thumb: "assets/photos/thumbs/2026-10-08.jpg",
-          caption: "8 октября 2026 ♥"
+          caption: "Сходили на два квиза подряд. Проиграли... Но зато выиграли эту жизнь! 🤞"
         },
         {
           day: 11,
           type: "photo",
           src: "assets/photos/2026-10-11.jpg",
           thumb: "assets/photos/thumbs/2026-10-11.jpg",
-          caption: "11 октября 2026 ♥"
+          caption: "Приятно посидели с ребятами 🥂"
+        },
+        {
+          day: 20,
+          type: "photo",
+          src: "assets/photos/2026-10-20.jpg",
+          thumb: "assets/photos/thumbs/2026-10-20.jpg",
+          caption: "Джунгарик меня веселит ♥"
         }
       ]
     },
@@ -445,7 +525,7 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-11-14.jpg",
           thumb: "assets/photos/thumbs/2026-11-14.jpg",
-          caption: "14 ноября 2026 ♥"
+          caption: "Ты погладила лошадку 🐎"
         }
       ]
     },
@@ -462,14 +542,21 @@ window.GAME_CONFIG = {
           type: "photo",
           src: "assets/photos/2026-12-03.jpg",
           thumb: "assets/photos/thumbs/2026-12-03.jpg",
-          caption: "3 декабря 2026 ♥"
+          caption: "Получила заповедную стипендию 🥇"
         },
         {
           day: 17,
           type: "photo",
           src: "assets/photos/2026-12-17.jpg",
           thumb: "assets/photos/thumbs/2026-12-17.jpg",
-          caption: "17 декабря 2026 ♥"
+          caption: "Начали участвовать в марафоне «Сладкая зима» 🍰"
+        },
+        {
+          day: 19,
+          type: "photo",
+          src: "assets/photos/2026-12-19.jpg",
+          thumb: "assets/photos/thumbs/2026-12-19.jpg",
+          caption: "Устроили лучший вечер для ребят 🙈"
         }
       ]
     }
@@ -482,9 +569,9 @@ window.GAME_CONFIG = {
     heading: "Спасибо за этот невероятный год, Оля!",
     voice: null, // пример: "assets/audio/final_voice.mp3"
     paragraphs: [
-      "Оля, любимая моя,",
-      "Я садился писать это письмо много раз, потому что хотел уместить в нём всё тепло, которое ты даришь мне каждый день.",
-      "Смотреть на этот год вместе с тобой — от январского снега до летних закатов и осенних вечеров — настоящее счастье. Рядом с тобой даже самые обычные будни превращаются в воспоминания, которые хочется беречь.",
+      "Поздравляю с НОВЫМ ГОДОМ, Любимка!!!",
+      "В этом году я хочу пожелать тебе больше верить в себя, научиься радоваться мелочам, и ценить лучшие моменты!",
+      "Ну ладно, самое главное, что тебе нужно пожелать - это здоровья! В 2026 году ты очень хорошо держалась! Давай не сдавать темп, хочу чтобы ты никогда не болела!!! Благодаря этому у нас с тобой есть ",
       "Спасибо за твой смех, за твою заботу, за уют в нашем доме и за то, что мы всегда на одной волне. Ты не представляешь, как сильно я тебя люблю и как горжусь тобой.",
       "Я не знаю всех сюрпризов, которые принесёт следующий год, но точно знаю, с кем хочу прожить каждый его день.",
       "Люблю тебя бесконечно. ♥"

@@ -9,24 +9,81 @@ window.SoundEngine = (function () {
   let bgmStarted = false;
   let bgmTimer = null;
   let customBgmAudio = null;
+  let customBgmSrc = null;
+  let currentSeason = "winter";
   let activeVoice = null;
   let voiceInterval = null;
 
-  const MELODY = [
-    [523.25, 0.45], [659.25, 0.45], [783.99, 0.45], [659.25, 0.45],
-    [587.33, 0.45], [659.25, 0.45], [523.25, 0.90],
-    [440.00, 0.45], [523.25, 0.45], [659.25, 0.45], [587.33, 0.45],
-    [523.25, 0.90], [392.00, 0.90],
-    [523.25, 0.45], [659.25, 0.45], [880.00, 0.45], [783.99, 0.45],
-    [659.25, 0.45], [587.33, 0.45], [659.25, 0.90],
-    [440.00, 0.45], [493.88, 0.45], [523.25, 0.45], [587.33, 0.45],
-    [523.25, 1.35], [0, 0.45]
-  ];
-
-  const BASS = [
-    261.63, 261.63, 220.00, 220.00,
-    174.61, 196.00, 261.63, 196.00
-  ];
+  // 4 разные уютные 8-битные мелодии для каждого сезона!
+  const SEASON_TRACKS = {
+    // Зима: нежная музыкальная шкатулка (до мажор)
+    winter: {
+      wave: "triangle",
+      vol: 0.036,
+      bassEvery: 3,
+      melody: [
+        [523.25, 0.45], [659.25, 0.45], [783.99, 0.45], [659.25, 0.45],
+        [587.33, 0.45], [659.25, 0.45], [523.25, 0.90],
+        [440.00, 0.45], [523.25, 0.45], [659.25, 0.45], [587.33, 0.45],
+        [523.25, 0.90], [392.00, 0.90],
+        [523.25, 0.45], [659.25, 0.45], [880.00, 0.45], [783.99, 0.45],
+        [659.25, 0.45], [587.33, 0.45], [659.25, 0.90],
+        [440.00, 0.45], [493.88, 0.45], [523.25, 0.45], [587.33, 0.45],
+        [523.25, 1.35], [0, 0.45]
+      ],
+      bass: [261.63, 261.63, 220.00, 220.00, 174.61, 196.00, 261.63, 196.00]
+    },
+    // Весна: лёгкая, прыгучая светлая мелодия (фа мажор)
+    spring: {
+      wave: "sine",
+      vol: 0.044,
+      bassEvery: 2,
+      melody: [
+        [523.25, 0.30], [587.33, 0.30], [659.25, 0.30], [698.46, 0.60],
+        [880.00, 0.30], [783.99, 0.30], [698.46, 0.60],
+        [659.25, 0.30], [698.46, 0.30], [783.99, 0.60], [523.25, 0.60],
+        [587.33, 0.30], [659.25, 0.30], [523.25, 0.90],
+        [698.46, 0.30], [783.99, 0.30], [880.00, 0.30], [1046.50, 0.60],
+        [880.00, 0.30], [783.99, 0.30], [698.46, 0.60],
+        [659.25, 0.30], [587.33, 0.30], [523.25, 0.30], [587.33, 0.30],
+        [698.46, 1.05], [0, 0.30]
+      ],
+      bass: [174.61, 220.00, 233.08, 261.63, 174.61, 220.00, 261.63, 174.61]
+    },
+    // Лето: тёплая, солнечная и бодрая (соль мажор)
+    summer: {
+      wave: "triangle",
+      vol: 0.04,
+      bassEvery: 2,
+      melody: [
+        [392.00, 0.28], [493.88, 0.28], [587.33, 0.28], [783.99, 0.56],
+        [659.25, 0.28], [587.33, 0.28], [493.88, 0.56],
+        [523.25, 0.28], [659.25, 0.28], [783.99, 0.56], [659.25, 0.28], [587.33, 0.28],
+        [493.88, 0.56], [440.00, 0.56],
+        [587.33, 0.28], [659.25, 0.28], [739.99, 0.28], [783.99, 0.56],
+        [880.00, 0.28], [783.99, 0.28], [659.25, 0.56],
+        [523.25, 0.28], [587.33, 0.28], [659.25, 0.28], [587.33, 0.28],
+        [783.99, 0.90], [0, 0.28]
+      ],
+      bass: [196.00, 246.94, 261.63, 293.66, 196.00, 164.81, 261.63, 293.66]
+    },
+    // Осень: уютная, задумчивая и тёплая (ля минор / до мажор)
+    autumn: {
+      wave: "sine",
+      vol: 0.044,
+      bassEvery: 3,
+      melody: [
+        [440.00, 0.52], [523.25, 0.52], [659.25, 0.78], [587.33, 0.26],
+        [523.25, 0.52], [493.88, 0.52], [440.00, 1.04],
+        [392.00, 0.52], [493.88, 0.52], [587.33, 0.78], [523.25, 0.26],
+        [493.88, 0.52], [440.00, 0.52], [392.00, 1.04],
+        [349.23, 0.52], [440.00, 0.52], [523.25, 0.52], [659.25, 0.52],
+        [587.33, 0.52], [523.25, 0.52], [493.88, 1.04],
+        [440.00, 1.30], [0, 0.52]
+      ],
+      bass: [220.00, 196.00, 174.61, 164.81, 220.00, 174.61, 196.00, 220.00]
+    }
+  };
 
   let noteIdx = 0;
 
@@ -78,14 +135,51 @@ window.SoundEngine = (function () {
     osc.stop(now + duration + 0.03);
   }
 
+  function getSeasonTrackSrc(season) {
+    const cfg = window.GAME_CONFIG || {};
+    if (cfg.seasonMusic && cfg.seasonMusic[season]) return cfg.seasonMusic[season];
+    return cfg.backgroundMusic || null;
+  }
+
+  function applyBgmForSeason(season) {
+    const src = getSeasonTrackSrc(season);
+    if (src) {
+      clearTimeout(bgmTimer);
+      if (customBgmSrc !== src) {
+        if (customBgmAudio) {
+          customBgmAudio.pause();
+          customBgmAudio.src = "";
+        }
+        customBgmAudio = new Audio(src);
+        customBgmAudio.loop = true;
+        customBgmAudio.volume = 0.35;
+        customBgmSrc = src;
+      }
+      if (!muted && !mediaPlaying && bgmStarted) customBgmAudio.play().catch(() => {});
+      return;
+    }
+
+    if (customBgmAudio) {
+      customBgmAudio.pause();
+      customBgmAudio = null;
+      customBgmSrc = null;
+    }
+    clearTimeout(bgmTimer);
+    if (!muted && !mediaPlaying && bgmStarted) {
+      ensureCtx();
+      scheduleBgm();
+    }
+  }
+
   function scheduleBgm() {
-    if (!bgmStarted || muted || mediaPlaying) return;
-    const [freq, dur] = MELODY[noteIdx % MELODY.length];
+    if (!bgmStarted || muted || mediaPlaying || customBgmAudio) return;
+    const track = SEASON_TRACKS[currentSeason] || SEASON_TRACKS.winter;
+    const [freq, dur] = track.melody[noteIdx % track.melody.length];
     if (freq > 0) {
-      playTone(freq, dur * 1.15, "triangle", 0.038);
-      if (noteIdx % 3 === 0) {
-        const bassFreq = BASS[Math.floor(noteIdx / 3) % BASS.length];
-        playTone(bassFreq, dur * 2.1, "sine", 0.03);
+      playTone(freq, dur * 1.15, track.wave, track.vol);
+      if (noteIdx % track.bassEvery === 0) {
+        const bassFreq = track.bass[Math.floor(noteIdx / track.bassEvery) % track.bass.length];
+        playTone(bassFreq, dur * 2.1, "sine", 0.028);
       }
     }
     noteIdx++;
@@ -95,16 +189,15 @@ window.SoundEngine = (function () {
   function startBgm() {
     if (bgmStarted) return;
     bgmStarted = true;
-    const cfg = window.GAME_CONFIG || {};
-    if (cfg.backgroundMusic) {
-      customBgmAudio = new Audio(cfg.backgroundMusic);
-      customBgmAudio.loop = true;
-      customBgmAudio.volume = 0.35;
-      if (!muted) customBgmAudio.play().catch(() => {});
-      return;
-    }
-    ensureCtx();
-    scheduleBgm();
+    applyBgmForSeason(currentSeason);
+  }
+
+  function setSeason(season) {
+    if (!season || season === currentSeason) return;
+    if (!SEASON_TRACKS[season]) return;
+    currentSeason = season;
+    noteIdx = 0;
+    if (bgmStarted) applyBgmForSeason(currentSeason);
   }
 
   function setMuted(val) {
@@ -222,6 +315,20 @@ window.SoundEngine = (function () {
     playTone(880, 0.09, "triangle", 0.032, 0.08);
   }
 
+  function sfxKartCoin() {
+    playTone(987.77, 0.07, "square", 0.032, 0);
+    playTone(1318.51, 0.14, "square", 0.032, 0.06);
+  }
+
+  function sfxKartBoost() {
+    playSweep(280, 880, 0.22, "triangle", 0.05, 0);
+    playSweep(440, 1175, 0.22, "sine", 0.04, 0.06);
+  }
+
+  function sfxKartHit() {
+    playSweep(220, 90, 0.22, "sawtooth", 0.045, 0);
+  }
+
   function stopVoice() {
     if (activeVoice) {
       activeVoice.audio.pause();
@@ -307,6 +414,7 @@ window.SoundEngine = (function () {
 
   return {
     startBgm,
+    setSeason,
     toggleMute,
     setMuted,
     setMediaPlaying,
@@ -327,6 +435,9 @@ window.SoundEngine = (function () {
     sfxFlap,
     sfxSqueak,
     sfxBunnyHop,
+    sfxKartCoin,
+    sfxKartBoost,
+    sfxKartHit,
     setupVoiceBar,
     stopVoice
   };

@@ -282,10 +282,10 @@ window.FinaleEngine = (function () {
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // Рисуем мир в красивых золотых сумерках (nightMix: 0.44)!
+      // Рисуем мир в красивых золотых сумерках (nightMix: 0.44), без снега/пыльцы/листьев!
       window.WorldEngine.drawWorld(ctx, vw, vh, now * 0.001, { x: camX, y: camY, zoom }, {
         hideCharacters: true,
-        hideParticles: false,
+        hideParticles: true,
         flyover: true,
         nightMix: 0.44
       });

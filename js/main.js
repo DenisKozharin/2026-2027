@@ -8,6 +8,7 @@
 
   let viewedMemories = new Set();
   let openedMonths = new Set();
+  let collectedSecrets = new Set();
   let navFocusMonth = 0;
   let nearTarget = null;
   let gameStarted = false;
@@ -21,6 +22,7 @@
       const data = JSON.parse(raw);
       if (Array.isArray(data.viewed)) viewedMemories = new Set(data.viewed);
       if (Array.isArray(data.opened)) openedMonths = new Set(data.opened);
+      if (Array.isArray(data.secrets)) collectedSecrets = new Set(data.secrets);
     } catch (_) {}
   }
 
@@ -30,7 +32,8 @@
         STORAGE_KEY,
         JSON.stringify({
           viewed: Array.from(viewedMemories),
-          opened: Array.from(openedMonths)
+          opened: Array.from(openedMonths),
+          secrets: Array.from(collectedSecrets)
         })
       );
     } catch (_) {}
@@ -361,7 +364,7 @@
     const totalMem = cfg.months.reduce((sum, m) => sum + (m.memories ? m.memories.length : 0), 0);
     const memWord = window.pluralRu(totalMem, "воспоминание", "воспоминания", "воспоминаний");
     document.getElementById("title-stats").textContent =
-      `загружено ${totalMem} ${memWord} · ${cfg.months.length} глав · 3 мини-игры`;
+      `загружено ${totalMem} ${memWord} · ${cfg.months.length} глав · 4 мини-игры`;
   }
 
   function updateHud() {
@@ -524,8 +527,37 @@
       window.MiniGames.openGame("flight");
       return;
     }
+    if (it.id === "game_kart") {
+      window.SoundEngine.sfxClick();
+      window.MiniGames.openGame("kart");
+      return;
+    }
 
-    // Остальные интерактивчики на карте (снеговик, котик, уточки, костёр, ёлка)
+    if (it.id === "cat") {
+      window.WorldEngine.triggerInteractiveEffect("cat");
+      const catCfg = cfg.catVideo || { src: "assets/videos/cat.mp4", caption: "Котик передает привет! Мррр-мяу ♥", dateLabel: "котик" };
+      window.ModalsUI.openStandaloneMedia({
+        type: "video",
+        src: catCfg.src,
+        caption: catCfg.caption,
+        dateLabel: catCfg.dateLabel
+      });
+      return;
+    }
+
+    if (it.id === "hamster") {
+      window.WorldEngine.triggerInteractiveEffect("hamster");
+      const hamCfg = cfg.hamsterPhoto || { src: "assets/photos/2026-10-20.jpg", caption: "Джунгарик меня веселит ♥", dateLabel: "20 октября" };
+      window.ModalsUI.openStandaloneMedia({
+        type: "photo",
+        src: hamCfg.src,
+        caption: hamCfg.caption,
+        dateLabel: hamCfg.dateLabel
+      });
+      return;
+    }
+
+    // Остальные интерактивчики на карте (снеговик, уточки, костёр, зайчик, чебурашка, ёлка)
     window.WorldEngine.triggerInteractiveEffect(it.id);
   }
 
@@ -641,6 +673,7 @@
 
     window.WorldEngine.init({
       getMonthStatus,
+      initialCollectedSecrets: collectedSecrets,
       getGuideTargetX: () => {
         const nextUn = getNextUnopenedMonth();
         if (nextUn === -1) return window.WorldEngine.FINALE_PLAZA.x;
@@ -649,7 +682,11 @@
       onOpenChest: handleOpenChest,
       onOpenFinale: handleOpenFinale,
       onInteract: handleInteract,
-      onSecretCollected: () => updateHud(),
+      onSecretCollected: (_cnt, _total, secretId) => {
+        if (typeof secretId === "number") collectedSecrets.add(secretId);
+        saveProgress();
+        updateHud();
+      },
       onKiss: () => {},
       onProximityChange: (target) => {
         nearTarget = target;
@@ -732,7 +769,7 @@
         text:
           "• Гуляй по карте свободно в любом порядке: WASD / стрелки, клик по карте или джойстик на телефоне.\n" +
           "• Нажимай «💋 ЧМОКНУТЬ» (или клавишу K), чтобы Денис и Оля поцеловались в облаке сердечек!\n" +
-          "• На карте спрятаны интерактивчики: почтовый ящик, снеговик, хомячок Джунгарик, рыжий котик, колодец желаний, зайчик, уточки на озере, костёр, телескоп, Чебурашка с апельсинами, 6 секретных звёздочек и 3 лавки с мини-играми.\n" +
+          "• На карте спрятаны интерактивчики: почтовый ящик, снеговик, хомячок Джунгарик (нажми — откроется его фото!), рыжий котик (нажми — включится видео!), колодец желаний, зайчик, уточки на озере, костёр, телескоп, Чебурашка с апельсинами, 6 секретных звёздочек и 4 лавки с мини-играми (включая Марио Карт!).\n" +
           "• Открывай 12 сундуков с фото, видео и аудиозаписями, а на зимней площади в конце ждёт финальный подарок!"
       });
     });
