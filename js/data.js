@@ -176,7 +176,7 @@ window.GAME_CONFIG = {
         {
           day: 16,
           type: "photo",
-          src: "assets/photos/2026-01-06_2.jpg",
+          src: "assets/photos/2026-01-16.jpg",
           thumb: "assets/photos/thumbs/2026-01-16.jpg",
           caption: "Побывали в гостях у настоящего Деда Мороза! Ну и заодно в Котлас заглянули!"
         }
