@@ -174,10 +174,10 @@ window.GAME_CONFIG = {
           caption: "Встретили Чебурашку в реальной жизни 🙈"
         },
         {
-          day: 6,
+          day: 16,
           type: "photo",
           src: "assets/photos/2026-01-06_2.jpg",
-          thumb: "assets/photos/thumbs/2026-01-06_2.jpg",
+          thumb: "assets/photos/thumbs/2026-01-16.jpg",
           caption: "Побывали в гостях у настоящего Деда Мороза! Ну и заодно в Котлас заглянули!"
         }
       ]
