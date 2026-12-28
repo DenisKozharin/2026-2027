@@ -10,7 +10,10 @@ window.SoundEngine = (function () {
   let bgmTimer = null;
   let customBgmAudio = null;
   let customBgmSrc = null;
+  let disposeCustomBgm = null;
+  const failedBgmSrcs = new Set();
   let currentSeason = "winter";
+  let currentZoneId = "winter_start";
   let activeVoice = null;
   let voiceInterval = null;
 
@@ -135,35 +138,72 @@ window.SoundEngine = (function () {
     osc.stop(now + duration + 0.03);
   }
 
-  function getSeasonTrackSrc(season) {
+  function getSeasonTrackSrc(season, zoneId) {
     const cfg = window.GAME_CONFIG || {};
-    if (cfg.seasonMusic && cfg.seasonMusic[season]) return cfg.seasonMusic[season];
-    return cfg.backgroundMusic || null;
+    const sm = cfg.seasonMusic || {};
+    const candidates = [];
+    if (zoneId && sm[zoneId]) candidates.push(sm[zoneId]);
+    if (season && sm[season]) candidates.push(sm[season]);
+    if (cfg.backgroundMusic) candidates.push(cfg.backgroundMusic);
+    for (const src of candidates) {
+      if (src && !failedBgmSrcs.has(src)) return src;
+    }
+    return null;
   }
 
-  function applyBgmForSeason(season) {
-    const src = getSeasonTrackSrc(season);
+  function clearCustomBgm() {
+    if (disposeCustomBgm) {
+      disposeCustomBgm();
+      disposeCustomBgm = null;
+    }
+    customBgmAudio = null;
+    customBgmSrc = null;
+  }
+
+  function fallbackTo8Bit(failedSrc) {
+    if (failedSrc) failedBgmSrcs.add(failedSrc);
+    if (customBgmSrc !== failedSrc) return;
+    clearCustomBgm();
+    applyBgmForSeason(currentSeason, currentZoneId);
+  }
+
+  function applyBgmForSeason(season, zoneId) {
+    const src = getSeasonTrackSrc(season, zoneId);
     if (src) {
       clearTimeout(bgmTimer);
       if (customBgmSrc !== src) {
-        if (customBgmAudio) {
-          customBgmAudio.pause();
-          customBgmAudio.src = "";
-        }
-        customBgmAudio = new Audio(src);
-        customBgmAudio.loop = true;
-        customBgmAudio.volume = 0.35;
+        clearCustomBgm();
+        const audio = new Audio(src);
+        let disposed = false;
+        audio.loop = true;
+        audio.volume = 0.35;
+        audio.preload = "auto";
+        audio.addEventListener("error", () => {
+          if (disposed) return;
+          fallbackTo8Bit(src);
+        });
+        disposeCustomBgm = () => {
+          disposed = true;
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        };
+        customBgmAudio = audio;
         customBgmSrc = src;
       }
-      if (!muted && !mediaPlaying && bgmStarted) customBgmAudio.play().catch(() => {});
+      if (!muted && !mediaPlaying && bgmStarted) {
+        const activeAudio = customBgmAudio;
+        activeAudio.play().catch((err) => {
+          if (customBgmAudio !== activeAudio) return;
+          if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
+            fallbackTo8Bit(src);
+          }
+        });
+      }
       return;
     }
 
-    if (customBgmAudio) {
-      customBgmAudio.pause();
-      customBgmAudio = null;
-      customBgmSrc = null;
-    }
+    clearCustomBgm();
     clearTimeout(bgmTimer);
     if (!muted && !mediaPlaying && bgmStarted) {
       ensureCtx();
@@ -189,22 +229,34 @@ window.SoundEngine = (function () {
   function startBgm() {
     if (bgmStarted) return;
     bgmStarted = true;
-    applyBgmForSeason(currentSeason);
+    applyBgmForSeason(currentSeason, currentZoneId);
   }
 
-  function setSeason(season) {
-    if (!season || season === currentSeason) return;
-    if (!SEASON_TRACKS[season]) return;
+  function setSeason(season, zoneId) {
+    if (!season || !SEASON_TRACKS[season]) return;
+    const nextZoneId = zoneId || season;
+    if (season === currentSeason && nextZoneId === currentZoneId) return;
     currentSeason = season;
+    currentZoneId = nextZoneId;
     noteIdx = 0;
-    if (bgmStarted) applyBgmForSeason(currentSeason);
+    if (bgmStarted) applyBgmForSeason(currentSeason, currentZoneId);
   }
 
   function setMuted(val) {
     muted = !!val;
     if (customBgmAudio) {
-      if (muted || mediaPlaying) customBgmAudio.pause();
-      else customBgmAudio.play().catch(() => {});
+      if (muted || mediaPlaying) {
+        customBgmAudio.pause();
+      } else {
+        const activeAudio = customBgmAudio;
+        const src = customBgmSrc;
+        activeAudio.play().catch((err) => {
+          if (customBgmAudio !== activeAudio) return;
+          if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
+            fallbackTo8Bit(src);
+          }
+        });
+      }
     } else {
       clearTimeout(bgmTimer);
       if (!muted && !mediaPlaying && bgmStarted) scheduleBgm();
@@ -219,8 +271,15 @@ window.SoundEngine = (function () {
         customBgmAudio.volume = 0.06;
         customBgmAudio.pause();
       } else if (!muted && bgmStarted) {
-        customBgmAudio.volume = 0.35;
-        customBgmAudio.play().catch(() => {});
+        const activeAudio = customBgmAudio;
+        const src = customBgmSrc;
+        activeAudio.volume = 0.35;
+        activeAudio.play().catch((err) => {
+          if (customBgmAudio !== activeAudio) return;
+          if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
+            fallbackTo8Bit(src);
+          }
+        });
       }
     } else {
       clearTimeout(bgmTimer);

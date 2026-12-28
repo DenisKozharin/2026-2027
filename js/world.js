@@ -195,6 +195,7 @@ window.WorldEngine = (function () {
   let idleHeartTimer = 0;
   let stepSoundCooldown = 0;
   let footprintCooldown = 0;
+  let footStepSide = 1;
   let isInteractive = false;
 
   let kissTimer = 0;
@@ -239,15 +240,25 @@ window.WorldEngine = (function () {
     const cfg = window.GAME_CONFIG;
     chestThumbs = cfg.months.map((m) => {
       const img = new Image();
-      const first = m.memories && m.memories[0];
-      let src;
-      if (first && first.type === "photo" && (first.thumb || first.src)) {
-        src = first.thumb || first.src;
-      } else if (first && first.type === "video" && (first.poster || first.thumb)) {
-        src = first.poster || first.thumb;
-      } else if (first && (first.type === "audio" || first.type === "voice") && (first.cover || first.poster || first.thumb)) {
-        src = first.cover || first.poster || first.thumb;
-      } else {
+      const list = m.memories || [];
+      let src = null;
+      // Предпочитаем настоящее фото (или видео/аудио с обложкой) из этого месяца!
+      for (const mem of list) {
+        if (mem.type === "photo" && (mem.thumb || mem.src)) {
+          src = mem.thumb || mem.src;
+          break;
+        }
+        if (mem.type === "video" && (mem.poster || mem.thumb)) {
+          src = mem.poster || mem.thumb;
+          break;
+        }
+        if ((mem.type === "audio" || mem.type === "voice") && (mem.cover || mem.poster || mem.thumb)) {
+          src = mem.cover || mem.poster || mem.thumb;
+          break;
+        }
+      }
+      if (!src) {
+        const first = list[0];
         const defArt = first && (first.type === "audio" || first.type === "voice")
           ? "voice"
           : (first && first.type === "video" ? "video" : "hearts");
@@ -1044,9 +1055,13 @@ window.WorldEngine = (function () {
       }
 
       if (footprintCooldown <= 0 && getSeasonAt(him.x) === "winter") {
-        footprints.push({ x: him.x, y: him.y + 1, life: 4.5 });
-        footprints.push({ x: her.x, y: her.y + 1, life: 4.5 });
-        footprintCooldown = 0.22;
+        footStepSide = -footStepSide;
+        const offX = Math.abs(moveX) >= Math.abs(moveY) ? 0 : footStepSide * 4;
+        const offY = Math.abs(moveX) >= Math.abs(moveY) ? footStepSide * 3 : 0;
+        if (footprints.length > 60) footprints.splice(0, footprints.length - 60);
+        footprints.push({ x: him.x + offX, y: him.y + 1 + offY, life: 3.6, maxLife: 3.6 });
+        footprints.push({ x: her.x - offX, y: her.y + 1 - offY, life: 3.6, maxLife: 3.6 });
+        footprintCooldown = 0.24;
       }
     } else {
       him.moving = false;
@@ -1059,7 +1074,7 @@ window.WorldEngine = (function () {
       if (curZone.id !== lastZoneId) {
         lastZoneId = curZone.id;
         if (window.SoundEngine && window.SoundEngine.setSeason) {
-          window.SoundEngine.setSeason(curZone.name);
+          window.SoundEngine.setSeason(curZone.name, curZone.id);
         }
         const dialogues = window.GAME_CONFIG.seasonDialogues || {};
         if (dialogues[curZone.id] && !triggeredSeasons.has(curZone.id)) {
@@ -1337,40 +1352,52 @@ window.WorldEngine = (function () {
       ctx.fillRect(x, Math.round(ry + off), 6, 4);
     }
 
-    // 2.5 ЗОЛОТЫЕ «ШАЖКИ»-ТОЧКИ НА ТРОПИНКЕ К СЛЕДУЮЩЕМУ СУНДУКУ / ФИНАЛУ!
+    // 2.5 ЗОЛОТЫЕ «ШАЖКИ»-ТОЧКИ НА ТРОПИНКЕ (привязаны к координатам мира — не скользят и не мерцают!)
     if (!options.flyover && isInteractive) {
       const targetX = callbacks.getGuideTargetX();
-      if (typeof targetX === "number" && Math.abs(targetX - him.x) > 95) {
+      if (typeof targetX === "number" && Math.abs(targetX - him.x) > 110) {
         const dir = targetX > him.x ? 1 : -1;
-        const startX = him.x + dir * 56;
-        const maxDots = 18;
-        for (let i = 0; i < maxDots; i++) {
-          const gx = startX + dir * i * 44;
-          if ((dir > 0 && gx >= targetX - 30) || (dir < 0 && gx <= targetX + 30)) break;
-          if (gx < c.x - 30 || gx > c.x + visW + 30) continue;
-          const gy = roadY(gx);
-          const wave = 0.45 + 0.55 * Math.sin(time * 4.2 - i * 0.55);
-          const fade = Math.max(0.25, 1 - i / maxDots);
-          const alpha = wave * fade;
+        const step = 48;
+        const minX = Math.min(him.x, targetX);
+        const maxX = Math.max(him.x, targetX);
+        const firstIdx = Math.ceil(Math.max(minX, c.x - 24) / step);
+        const lastIdx = Math.floor(Math.min(maxX, c.x + visW + 24) / step);
+        const maxDotsX = him.x + dir * 780;
 
-          // Мягкое свечение вокруг золотой точки (из кэша!)
-          drawGlow(ctx, gx, gy, 12, "#ffe066", alpha * 0.8);
+        for (let idx = firstIdx; idx <= lastIdx; idx++) {
+          const gx = idx * step;
+          if (dir > 0 && gx > maxDotsX) continue;
+          if (dir < 0 && gx < maxDotsX) continue;
+          const dFromHero = Math.abs(gx - him.x);
+          const dFromTarget = Math.abs(targetX - gx);
+          if (dFromHero < 48 || dFromTarget < 42) continue;
 
-          // Пиксельная золотая точка с тонким контуром
-          ctx.fillStyle = `rgba(28, 24, 32, ${(alpha * 0.7).toFixed(2)})`;
-          ctx.fillRect(Math.round(gx - 5), Math.round(gy - 5), 10, 10);
-          ctx.fillStyle = `rgba(255, 220, 75, ${alpha.toFixed(2)})`;
-          ctx.fillRect(Math.round(gx - 3), Math.round(gy - 3), 6, 6);
-          ctx.fillStyle = `rgba(255, 250, 220, ${alpha.toFixed(2)})`;
-          ctx.fillRect(Math.round(gx - 2), Math.round(gy - 2), 2, 2);
+          const gy = Math.round(roadY(gx));
+          const heroFade = Math.min(1, (dFromHero - 48) / 56);
+          const targetFade = Math.min(1, (dFromTarget - 42) / 56);
+          const distFade = Math.max(0, 1 - dFromHero / 780);
+          const wave = 0.55 + 0.45 * Math.sin(time * 3.6 - idx * 0.55 * dir);
+          const alpha = wave * heroFade * targetFade * distFade;
+          if (alpha < 0.06) continue;
+
+          drawGlow(ctx, gx, gy, 11, "#ffe066", alpha * 0.65);
+          ctx.fillStyle = `rgba(28, 24, 32, ${(alpha * 0.65).toFixed(2)})`;
+          ctx.fillRect(gx - 4, gy - 4, 8, 8);
+          ctx.fillStyle = `rgba(255, 224, 85, ${alpha.toFixed(2)})`;
+          ctx.fillRect(gx - 3, gy - 3, 6, 6);
+          ctx.fillStyle = `rgba(255, 252, 228, ${alpha.toFixed(2)})`;
+          ctx.fillRect(gx - 2, gy - 2, 2, 2);
         }
       }
     }
 
-    // Следы на снегу
-    for (const fp of footprints) {
-      ctx.fillStyle = `rgba(145, 165, 195, ${(fp.life / 4.5 * 0.45).toFixed(2)})`;
-      ctx.fillRect(Math.round(fp.x - 3), Math.round(fp.y), 6, 4);
+    // Следы на снегу (плавно тают и чередуются левый/правый)
+    for (let i = 0; i < footprints.length; i++) {
+      const fp = footprints[i];
+      if (fp.x < c.x - 16 || fp.x > c.x + visW + 16 || fp.y < c.y - 16 || fp.y > c.y + visH + 16) continue;
+      const a = Math.max(0, (fp.life / (fp.maxLife || 3.6)) * 0.42);
+      ctx.fillStyle = `rgba(128, 150, 182, ${a.toFixed(2)})`;
+      ctx.fillRect(Math.round(fp.x - 3), Math.round(fp.y - 2), 6, 4);
     }
 
     // 3. Реки с берегами и деревянными мостами
@@ -2196,6 +2223,7 @@ window.WorldEngine = (function () {
     getProximityTarget,
     setJoystick: (x, y) => { joystickVec.x = x; joystickVec.y = y; },
     getChests: () => chests,
+    isAutoWalking: () => autoPath.length > 0,
     getSecretsCount: () => ({ found: secrets.filter((s) => s.collected).length, total: secrets.length })
   };
 })();

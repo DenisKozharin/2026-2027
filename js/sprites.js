@@ -690,39 +690,70 @@ window.PixelSprites = (function () {
     return cache[key];
   }
 
-  // Пиксельные 16x16 текстуры для граней 3D-подарка на стартовом экране!
+  // Праздничные пиксельные 16x16 текстуры для граней 3D-подарка на стартовом экране!
   function getGiftCubeFaceDataUrl(face = "side") {
     const key = `cube_face_${face}`;
     if (cache[key]) return cache[key];
     const pal = {
-      o: "#1c131d",
-      r: "#df2935",
-      R: "#f24854", // светлый блик
-      d: "#b21a26", // тень коробки
-      s: "#8f121c", // глубокая тень под крышкой
-      y: "#ffd43b", // золотая лента
+      o: "#24111a", // тёплый вишнёвый контур
+      r: "#d61f3a", // насыщенная рубиновая обёртка
+      R: "#ef3b53", // светлый блик бумаги
+      d: "#9e1429", // глубокая тень коробки
+      s: "#730d1d", // тень под крышкой
+      k: "#ffe899", // золотые снежинки-узоры на бумаге!
+      y: "#ffd43b", // атласная золотая лента
       Y: "#fff3b0", // блик ленты
-      g: "#d99812"  // тень ленты
+      g: "#d99812", // тень ленты
+      i: "#fff2bd", // тёплое золотое сияние внутри
+      I: "#ff9e2c"  // янтарный отсвет внутри
     };
     let grid;
     if (face === "top") {
       grid = [
         "oooooooooooooooo",
         "oRRRRRRoYoRRRRRo",
-        "oRRrrrroYoRrrrro",
+        "oRRkrrroYoRrrkRo",
         "oRrrrrroYoRrrrro",
+        "oRrrkRroYoRrRkro",
         "oRrrrrroYorrrrro",
-        "oRrrrrroYorrrrro",
-        "oRrrrrroYorrrrro",
+        "oRrrrrroYorrrrdo",
         "ooooooooYooooooo",
         "oYYYYYYYYYYYYYYo",
         "oyyyyyyyyyyyyygo",
         "ooooooooYooooooo",
         "oRrrrrroyorrrrdo",
+        "oRrrkrroyorrkrdo",
         "oRrrrrroyorrrrdo",
-        "oRrrrrroyorrrrdo",
+        "oRdkdddogodddkdo",
+        "oooooooooooooooo"
+      ];
+    } else if (face === "lid_side") {
+      // Перекрывающий бортик крышки с золотой лентой
+      grid = [
+        "oooooooooooooooo",
+        "oRRRRRRoYoRRRRRo",
+        "oRrrkrroYorrrkro",
         "oRdddddogodddddo",
         "oooooooooooooooo"
+      ];
+    } else if (face === "inside") {
+      grid = [
+        "IIIIIIIIIIIIIIII",
+        "IiiiiiiiiiiiiiiI",
+        "IiIIIIIIIIIIIIiI",
+        "IiIiiiiiiiiiiIiI",
+        "IiIiIIIIIIIIiIiI",
+        "IiIiIiiiiiiIiIiI",
+        "IiIiIiYYYYiIiIiI",
+        "IiIiIiYYYYiIiIiI",
+        "IiIiIiYYYYiIiIiI",
+        "IiIiIiYYYYiIiIiI",
+        "IiIiIiiiiiiIiIiI",
+        "IiIiIIIIIIIIiIiI",
+        "IiIiiiiiiiiiiIiI",
+        "IiIIIIIIIIIIIIiI",
+        "IiiiiiiiiiiiiiiI",
+        "IIIIIIIIIIIIIIII"
       ];
     } else if (face === "bottom") {
       grid = [
@@ -744,21 +775,21 @@ window.PixelSprites = (function () {
         "oooooooooooooooo"
       ];
     } else {
-      // Боковая грань с пиксельной крышкой сверху и вертикальной лентой
+      // Праздничная боковая грань с золотыми звёздочками-узором и атласной лентой
       grid = [
         "oooooooooooooooo",
-        "oRRRRRroYoRRRRRo",
-        "oRRrrrroYorrrrdo",
-        "oRrrrrroYorrrrdo",
-        "ooooooooYooooooo",
         "ossssssoYossssso",
+        "oRRkrrroYorrrkdo",
         "oRrrrrroyorrrrdo",
         "oRrrrrroyorrrrdo",
+        "oRrrkrroyorrkrdo",
         "oRrrrrroyorrrrdo",
         "oRrrrrroyorrrrdo",
+        "oRkrkrroyorrkrdo",
         "oRrrrrroyorrrrdo",
         "oRrrrrroyorrrrdo",
-        "oRrrrrrogorrrrdo",
+        "oRrrkrroyorrkrdo",
+        "oRdddddogodddddo",
         "oRdddddogodddddo",
         "oddddddogodddddo",
         "oooooooooooooooo"

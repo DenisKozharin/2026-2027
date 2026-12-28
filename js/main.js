@@ -14,6 +14,7 @@
   let gameStarted = false;
   let noteIdx = 0;
   let wishIdx = 0;
+  let treeClickCount = 0;
 
   function loadProgress() {
     try {
@@ -74,16 +75,23 @@
     document.getElementById("gift-tag-to").textContent = cfg.giftTagTo || `Для ${cfg.herNameGenitive || cfg.herName}`;
     document.getElementById("gift-tag-from").textContent = cfg.giftTagFrom || `от ${cfg.himNameGenitive || cfg.himName} ♥`;
 
-    // Накладываем настоящие 16x16 пиксель-арт текстуры на все 6 граней 3D-подарка!
+    // Накладываем праздничные 16x16 пиксель-арт текстуры на основание, крышку и портал!
     const sideTex = `url("${window.PixelSprites.getGiftCubeFaceDataUrl("side")}")`;
+    const lidSideTex = `url("${window.PixelSprites.getGiftCubeFaceDataUrl("lid_side")}")`;
     const topTex = `url("${window.PixelSprites.getGiftCubeFaceDataUrl("top")}")`;
+    const insideTex = `url("${window.PixelSprites.getGiftCubeFaceDataUrl("inside")}")`;
     const bottomTex = `url("${window.PixelSprites.getGiftCubeFaceDataUrl("bottom")}")`;
     document.querySelectorAll(".cube-front, .cube-back, .cube-right, .cube-left").forEach((el) => {
       el.style.backgroundImage = sideTex;
     });
-    const topFace = document.querySelector(".cube-top");
+    document.querySelectorAll(".lid-rim").forEach((el) => {
+      el.style.backgroundImage = lidSideTex;
+    });
+    const topFace = document.querySelector(".lid-top");
+    const insideFace = document.getElementById("gift-cube-inside");
     const botFace = document.querySelector(".cube-bottom");
     if (topFace) topFace.style.backgroundImage = topTex;
+    if (insideFace) insideFace.style.backgroundImage = insideTex;
     if (botFace) botFace.style.backgroundImage = bottomTex;
 
     const starsCanvas = document.getElementById("gift-stars-canvas");
@@ -205,6 +213,35 @@
       ctx.fill();
     }
 
+    const btn = document.getElementById("gift-box-btn");
+    const scene = document.getElementById("gift-3d-scene");
+    const cube = document.getElementById("gift-3d-cube");
+    const lid = document.getElementById("gift-3d-lid");
+    const shadow = document.querySelector(".gift-3d-shadow");
+    const tag = document.getElementById("gift-tag");
+    const hint = document.getElementById("gift-hint");
+    const flash = document.getElementById("gift-flash");
+    const sunburst = document.getElementById("gift-sunburst");
+
+    let rotY = 30;
+    let rotX = -22;
+    let floatY = 0;
+    let hovering = false;
+    let openElapsed = 0;
+    let startRotY = 0;
+    let targetRotY = 0;
+    let startFloatY = 0;
+    let burstDone = false;
+    let flashDone = false;
+
+    const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeInCubic = (x) => x * x * x;
+    const clamp01 = (x) => Math.max(0, Math.min(1, x));
+
+    btn.addEventListener("pointerenter", () => { hovering = true; });
+    btn.addEventListener("pointerleave", () => { hovering = false; });
+
     function renderGift(now) {
       if (!active) return;
       const dt = Math.min(0.05, (now - prevNow) / 1000);
@@ -234,19 +271,80 @@
         sCtx.fillRect(Math.round(st.x * w), Math.round(st.y * h), st.s, st.s);
       }
 
-      // Мягкая тёплая вспышка света в центре подарка
+      // Непрерывная плавная 3D-анимация коробки в едином rAF-цикле (без рывков и зависших граней!)
+      if (!opening) {
+        rotY = (rotY + (hovering ? 68 : 42) * dt) % 360000;
+        const phase = now * 0.0022;
+        floatY = Math.sin(phase) * 10;
+        const shScale = 0.88 - Math.sin(phase) * 0.14;
+        const shAlpha = 0.72 - Math.sin(phase) * 0.22;
+
+        scene.style.transform = `translate3d(0, ${floatY.toFixed(2)}px, 0)`;
+        cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        lid.style.transform = `translate3d(0, 0, 0) rotateX(0deg)`;
+        if (shadow) {
+          shadow.style.transform = `scale(${shScale.toFixed(3)})`;
+          shadow.style.opacity = shAlpha.toFixed(2);
+        }
+      } else {
+        openElapsed += dt;
+
+        // Фаза 1 (0 -> 0.36s): плавный доворот вперёд (по кратчайшему ходу) и лёгкий наклон
+        const pTurn = easeOutCubic(clamp01(openElapsed / 0.36));
+        const curRotY = startRotY + (targetRotY - startRotY) * pTurn;
+        const curFloatY = startFloatY * (1 - pTurn);
+
+        // Фаза 2 (0.32s -> 1.05s): крышка мягко взмывает вверх и чуть отклоняется, открывая золотой свет
+        const pLid = easeOutCubic(clamp01((openElapsed - 0.32) / 0.72));
+        const lidY = -pLid * 128;
+        const lidTilt = pLid * 22;
+        const lidScale = 1 - pLid * 0.1;
+
+        if (!burstDone && openElapsed >= 0.34) {
+          burstDone = true;
+          sunburst.classList.add("burst");
+          spawnExplosion();
+        }
+
+        // Фаза 3 (0.78s -> 1.58s): плавное приближение к сияющей коробке + тёплое растворение в свет
+        const pZoom = easeInCubic(clamp01((openElapsed - 0.78) / 0.8));
+        const sceneScale = 1 + pZoom * 1.45;
+        const curRotX = -22 - pTurn * 8 - pZoom * 18;
+        const sceneOpacity = 1 - easeInOutCubic(clamp01((openElapsed - 1.05) / 0.48));
+
+        scene.style.transform = `translate3d(0, ${(curFloatY + pZoom * 16).toFixed(2)}px, 0) scale(${sceneScale.toFixed(3)})`;
+        scene.style.opacity = sceneOpacity.toFixed(3);
+        cube.style.transform = `rotateX(${curRotX.toFixed(2)}deg) rotateY(${curRotY.toFixed(2)}deg)`;
+        lid.style.transform = `translate3d(0, ${lidY.toFixed(2)}px, 0) rotateX(${lidTilt.toFixed(2)}deg) scale(${lidScale.toFixed(3)})`;
+
+        if (shadow) {
+          const shFade = Math.max(0, 1 - openElapsed / 0.75);
+          shadow.style.opacity = (shFade * 0.7).toFixed(2);
+          shadow.style.transform = `scale(${(0.9 + (1 - shFade) * 0.35).toFixed(3)})`;
+        }
+
+        if (!flashDone && openElapsed >= 1.12) {
+          flashDone = true;
+          flash.classList.add("active");
+        }
+
+        if (openElapsed >= 1.62) {
+          active = false;
+          document.getElementById("gift-screen").classList.remove("active");
+          document.getElementById("game-screen").classList.add("active");
+          return;
+        }
+      }
+
+      // Мягкая тёплая вспышка света в центре подарка (из кэшированного спрайта!)
       if (burstGlow > 0.01) {
-        burstGlow = Math.max(0, burstGlow - dt * 1.15);
-        const rad = 120 + (1 - burstGlow) * 320;
-        const g = sCtx.createRadialGradient(w * 0.5, h * 0.48, 8, w * 0.5, h * 0.48, rad);
-        g.addColorStop(0, `rgba(255, 250, 225, ${(burstGlow * 0.85).toFixed(2)})`);
-        g.addColorStop(0.35, `rgba(255, 212, 92, ${(burstGlow * 0.45).toFixed(2)})`);
-        g.addColorStop(0.7, `rgba(255, 130, 165, ${(burstGlow * 0.16).toFixed(2)})`);
-        g.addColorStop(1, "rgba(255, 212, 92, 0)");
-        sCtx.fillStyle = g;
-        sCtx.beginPath();
-        sCtx.arc(w * 0.5, h * 0.48, rad, 0, Math.PI * 2);
-        sCtx.fill();
+        burstGlow = Math.max(0, burstGlow - dt * 0.85);
+        const rad = 140 + (1 - burstGlow) * 380;
+        const glowSp = getSparkleGlow("#ffe066");
+        sCtx.save();
+        sCtx.globalAlpha = Math.min(1, burstGlow * 0.9);
+        sCtx.drawImage(glowSp, w * 0.5 - rad, h * 0.48 - rad, rad * 2, rad * 2);
+        sCtx.restore();
       }
 
       // Плавные световые кольца
@@ -276,11 +374,10 @@
         const p = shards[i];
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        // Плавное сопротивление воздуха — эффект замедленного сияния!
         const drag = Math.pow(0.16, dt);
         p.vx *= drag;
         p.vy *= drag;
-        p.vy -= 26 * dt; // лёгкое парение вверх
+        p.vy -= 26 * dt;
         p.life -= dt;
         if (p.life <= 0) { shards.splice(i, 1); continue; }
 
@@ -312,42 +409,21 @@
     }
     requestAnimationFrame(renderGift);
 
-    const btn = document.getElementById("gift-box-btn");
-    const cube = document.getElementById("gift-3d-cube");
-    const tag = document.getElementById("gift-tag");
-    const hint = document.getElementById("gift-hint");
-    const flash = document.getElementById("gift-flash");
-
     btn.addEventListener("click", () => {
       if (opening) return;
       opening = true;
-      window.SoundEngine.startBgm();
-      window.SoundEngine.sfxGift();
-
-      // Фаза 1: мягкое предвкушение (сжатие + поворот)
-      cube.classList.add("charge");
+      openElapsed = 0;
+      startRotY = rotY;
+      // Доворачиваем плавно вперёд до ближайшего положения лицом к зрителю (без резкого рывка назад!)
+      targetRotY = Math.ceil(rotY / 360) * 360;
+      if (targetRotY - startRotY < 45) targetRotY += 360;
+      if (targetRotY - startRotY > 220) targetRotY -= 360;
+      startFloatY = floatY;
+      btn.classList.add("exploded");
       tag.classList.add("fade-out");
       hint.classList.add("fade-out");
-
-      // Фаза 2: магическое раскрытие золотым светом и звёздочками
-      setTimeout(() => {
-        cube.classList.remove("charge");
-        cube.classList.add("exploded");
-        btn.classList.add("exploded");
-        document.getElementById("gift-sunburst").classList.add("burst");
-        spawnExplosion();
-      }, 250);
-
-      // Фаза 3: плавное тёплое растворение в зимний мир
-      setTimeout(() => {
-        flash.classList.add("active");
-      }, 940);
-
-      setTimeout(() => {
-        active = false;
-        document.getElementById("gift-screen").classList.remove("active");
-        document.getElementById("game-screen").classList.add("active");
-      }, 1360);
+      window.SoundEngine.startBgm();
+      window.SoundEngine.sfxGift();
     });
   }
 
@@ -406,6 +482,8 @@
     finBtn.innerHTML = `<span>🎁</span><span>ФИНАЛ</span>`;
     finBtn.addEventListener("click", () => {
       window.SoundEngine.sfxClick();
+      navFocusMonth = cfg.months.length;
+      updateBottomAction();
       window.WorldEngine.walkToFinale(false);
       if (window.innerWidth < 768) {
         document.getElementById("chapters-drawer").classList.add("collapsed");
@@ -419,6 +497,11 @@
 
   function updateBottomAction() {
     const btn = document.getElementById("hud-main-action-btn");
+    const prevBtn = document.getElementById("nav-prev-btn");
+    const nextBtn = document.getElementById("nav-next-btn");
+    if (prevBtn) prevBtn.disabled = navFocusMonth <= 0;
+    if (nextBtn) nextBtn.disabled = navFocusMonth >= cfg.months.length;
+
     if (nearTarget) {
       if (nearTarget.type === "finale") {
         btn.textContent = "🎁 ОТКРЫТЬ ПОСЛЕДНИЙ ПОДАРОК";
@@ -431,11 +514,7 @@
         btn.classList.add("pulse-ready");
         return;
       }
-      if (nearTarget.type === "interactive") {
-        btn.textContent = nearTarget.interactive.actionText;
-        btn.classList.add("pulse-ready");
-        return;
-      }
+      // Интерактивчики в нижней панели не учитываем — там только основной маршрут!
     }
 
     btn.classList.remove("pulse-ready");
@@ -448,6 +527,7 @@
   }
 
   function handleOpenChest(monthIndex) {
+    navFocusMonth = Math.max(0, Math.min(cfg.months.length, monthIndex));
     openedMonths.add(monthIndex);
     saveProgress();
     updateHud();
@@ -557,7 +637,31 @@
       return;
     }
 
-    // Остальные интерактивчики на карте (снеговик, уточки, костёр, зайчик, чебурашка, ёлка)
+    if (it.id === "xmas_tree") {
+      treeClickCount++;
+      window.WorldEngine.triggerInteractiveEffect("xmas_tree");
+      if (treeClickCount === 1) {
+        window.WorldEngine.say("Кажется, под ёлкой что-то прячется... (1/3) 🎄", 2.6, "her");
+      } else if (treeClickCount === 2) {
+        window.WorldEngine.say("Ещё разок! (2/3) ✨", 2.4, "him");
+      } else if (treeClickCount >= 3) {
+        treeClickCount = 0;
+        const treeCfg = cfg.treeSecretVideo || {
+          src: "assets/videos/tree_secret.mp4",
+          caption: "Секрет под новогодней ёлкой! 🎄♥",
+          dateLabel: "🎄 секрет"
+        };
+        window.ModalsUI.openStandaloneMedia({
+          type: "video",
+          src: treeCfg.src,
+          caption: treeCfg.caption,
+          dateLabel: treeCfg.dateLabel
+        });
+      }
+      return;
+    }
+
+    // Остальные интерактивчики на карте (снеговик, уточки, костёр, зайчик, чебурашка)
     window.WorldEngine.triggerInteractiveEffect(it.id);
   }
 
@@ -690,6 +794,14 @@
       onKiss: () => {},
       onProximityChange: (target) => {
         nearTarget = target;
+        // Синхронизируем текущий месяц только при ручной прогулке (чтобы автопроход мимо чужих сундуков не сбивал цель!)
+        if (!window.WorldEngine.isAutoWalking()) {
+          if (target && target.type === "chest") {
+            navFocusMonth = target.monthIndex;
+          } else if (target && target.type === "finale") {
+            navFocusMonth = cfg.months.length;
+          }
+        }
         updateBottomAction();
       }
     });
@@ -701,8 +813,7 @@
         saveProgress();
       },
       onStateUpdate: () => {
-        const nextUn = getNextUnopenedMonth();
-        navFocusMonth = nextUn === -1 ? cfg.months.length : nextUn;
+        // Оставляем фокус на текущем месяце (не перекидываем внезапно назад на неоткрытый месяц!)
         updateHud();
       }
     });
@@ -775,23 +886,33 @@
     });
 
     document.getElementById("nav-prev-btn").addEventListener("click", () => {
+      if (navFocusMonth <= 0) return;
       window.SoundEngine.sfxClick();
-      navFocusMonth = (navFocusMonth - 1 + (cfg.months.length + 1)) % (cfg.months.length + 1);
+      navFocusMonth = Math.max(0, navFocusMonth - 1);
       updateBottomAction();
+      window.WorldEngine.walkToMonth(navFocusMonth, false);
     });
 
     document.getElementById("nav-next-btn").addEventListener("click", () => {
+      if (navFocusMonth >= cfg.months.length) return;
       window.SoundEngine.sfxClick();
-      navFocusMonth = (navFocusMonth + 1) % (cfg.months.length + 1);
+      navFocusMonth = Math.min(cfg.months.length, navFocusMonth + 1);
       updateBottomAction();
+      if (navFocusMonth >= cfg.months.length) {
+        window.WorldEngine.walkToFinale(false);
+      } else {
+        window.WorldEngine.walkToMonth(navFocusMonth, false);
+      }
     });
 
     document.getElementById("hud-main-action-btn").addEventListener("click", () => {
       window.SoundEngine.sfxClick();
-      if (nearTarget) {
-        if (nearTarget.type === "finale") handleOpenFinale();
-        else if (nearTarget.type === "chest") handleOpenChest(nearTarget.monthIndex);
-        else if (nearTarget.type === "interactive") handleInteract(nearTarget.interactive);
+      if (nearTarget && nearTarget.type === "finale") {
+        handleOpenFinale();
+        return;
+      }
+      if (nearTarget && nearTarget.type === "chest") {
+        handleOpenChest(nearTarget.monthIndex);
         return;
       }
       if (navFocusMonth >= cfg.months.length) {

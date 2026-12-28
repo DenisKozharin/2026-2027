@@ -15,22 +15,38 @@
     <div class="gift-stage">
       <div class="gift-3d-wrap">
         <button id="gift-box-btn" class="gift-box-btn" aria-label="Открыть подарок">
-          <div class="gift-3d-scene">
+          <div class="gift-3d-scene" id="gift-3d-scene">
             <div class="gift-3d-cube" id="gift-3d-cube">
+              <!-- Основание коробки -->
               <div class="cube-face cube-front"></div>
               <div class="cube-face cube-back"></div>
               <div class="cube-face cube-right"></div>
               <div class="cube-face cube-left"></div>
-              <div class="cube-face cube-top">
-                <div class="gift-3d-bow">
-                  <span class="bow-loop bow-1"></span>
-                  <span class="bow-loop bow-2"></span>
-                  <span class="bow-loop bow-3"></span>
-                  <span class="bow-loop bow-4"></span>
-                  <span class="bow-knot"></span>
-                </div>
-              </div>
               <div class="cube-face cube-bottom"></div>
+              <!-- Светящийся портал внутри открытой коробки -->
+              <div class="cube-inside" id="gift-cube-inside"></div>
+              <!-- Откидная крышка с бортиками и пышным 3D-бантом -->
+              <div class="gift-3d-lid" id="gift-3d-lid">
+                <div class="lid-top">
+                  <div class="gift-3d-bow">
+                    <span class="bow-loop bow-1"></span>
+                    <span class="bow-loop bow-2"></span>
+                    <span class="bow-loop bow-3"></span>
+                    <span class="bow-loop bow-4"></span>
+                    <span class="bow-loop bow-inner bow-5"></span>
+                    <span class="bow-loop bow-inner bow-6"></span>
+                    <span class="bow-loop bow-inner bow-7"></span>
+                    <span class="bow-loop bow-inner bow-8"></span>
+                    <span class="bow-tail bow-tail-1"></span>
+                    <span class="bow-tail bow-tail-2"></span>
+                    <span class="bow-knot"></span>
+                  </div>
+                </div>
+                <div class="lid-rim lid-front"></div>
+                <div class="lid-rim lid-back"></div>
+                <div class="lid-rim lid-right"></div>
+                <div class="lid-rim lid-left"></div>
+              </div>
             </div>
           </div>
           <div class="gift-3d-shadow"></div>

@@ -24,25 +24,60 @@ window.FinaleEngine = (function () {
   ];
 
   function getMemoryVisualSrc(mem, season, preferThumb = false) {
-    if (!mem) return window.PixelSprites.getPlaceholderDataUrl("hearts", season);
+    if (!mem) return null;
     if (mem.type === "photo" && mem.src) return preferThumb && mem.thumb ? mem.thumb : mem.src;
     if (mem.type === "video" && (mem.poster || mem.thumb)) return mem.poster || mem.thumb;
     if ((mem.type === "audio" || mem.type === "voice") && (mem.cover || mem.poster || mem.thumb)) {
       return mem.cover || mem.poster || mem.thumb;
     }
-    const defArt = (mem.type === "audio" || mem.type === "voice") ? "voice" : (mem.type === "video" ? "video" : "cocoa");
-    return window.PixelSprites.getPlaceholderDataUrl(mem.art || defArt, season);
+    return null;
+  }
+
+  function getMonthVisualSrc(month, preferThumb = false) {
+    const list = (month && month.memories) || [];
+    for (const mem of list) {
+      const s = getMemoryVisualSrc(mem, month.season, preferThumb);
+      if (s) return s;
+    }
+    const first = list[0];
+    const defArt = first && (first.type === "audio" || first.type === "voice")
+      ? "voice"
+      : (first && first.type === "video" ? "video" : "hearts");
+    return window.PixelSprites.getPlaceholderDataUrl((first && first.art) || defArt, (month && month.season) || "winter");
+  }
+
+  function countAllMemories() {
+    const cfg = window.GAME_CONFIG;
+    return cfg.months.reduce((sum, m) => sum + ((m.memories && m.memories.length) || 0), 0);
   }
 
   function collectAllMemoryImages(preferThumb = false) {
     const cfg = window.GAME_CONFIG;
     const list = [];
     cfg.months.forEach((m) => {
+      const fallback = getMonthVisualSrc(m, preferThumb);
       (m.memories || []).forEach((mem) => {
-        const src = getMemoryVisualSrc(mem, m.season, preferThumb);
-        list.push({ src, monthName: m.name, caption: mem.caption, season: m.season });
+        const direct = getMemoryVisualSrc(mem, m.season, preferThumb);
+        if (direct) {
+          list.push({ src: direct, monthName: m.name, caption: mem.caption, season: m.season });
+        } else if (fallback && !fallback.startsWith("data:")) {
+          // Видео/аудио без обложки: пропускаем в общем коллаже, чтобы не дублировать заглушки
+        }
       });
     });
+    // Если вдруг вообще нет ни одного реального фото — вернём заглушки
+    if (list.length === 0) {
+      cfg.months.forEach((m) => {
+        (m.memories || []).forEach((mem) => {
+          list.push({
+            src: window.PixelSprites.getPlaceholderDataUrl(mem.art || "hearts", m.season),
+            monthName: m.name,
+            caption: mem.caption,
+            season: m.season
+          });
+        });
+      });
+    }
     return list;
   }
 
@@ -158,8 +193,7 @@ window.FinaleEngine = (function () {
 
     const thumbs = cfg.months.map((m) => {
       const img = new Image();
-      const first = m.memories && m.memories[0];
-      img.src = getMemoryVisualSrc(first, m.season, true);
+      img.src = getMonthVisualSrc(m, true);
       return img;
     });
 
@@ -223,9 +257,10 @@ window.FinaleEngine = (function () {
         }
       });
 
-      // Рождаем золотые звёздные искры из хвоста кометы
+      // Рождаем золотые звёздные искры из хвоста кометы (с лимитом для плавности!)
       if (t < 0.99) {
-        for (let k = 0; k < 3; k++) {
+        for (let k = 0; k < 2; k++) {
+          if (cometSparks.length > 90) cometSparks.shift();
           cometSparks.push({
             x: cometX + (Math.random() - 0.5) * 18,
             y: cometY + (Math.random() - 0.5) * 18,
@@ -349,42 +384,42 @@ window.FinaleEngine = (function () {
 
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.translate(ch.x, ch.y - 98);
+        ctx.translate(ch.x, ch.y - 132);
         ctx.rotate(rot);
         ctx.scale(scale, scale);
 
         // Тень полароида
         ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
-        ctx.fillRect(-58, -62, 124, 142);
+        ctx.fillRect(-80, -88, 172, 198);
 
         // Рамка полароида
         ctx.fillStyle = "#fffef8";
-        ctx.fillRect(-62, -68, 124, 142);
+        ctx.fillRect(-86, -96, 172, 198);
         ctx.strokeStyle = "#1c1820";
-        ctx.lineWidth = 3.5;
-        ctx.strokeRect(-62, -68, 124, 142);
+        ctx.lineWidth = 4;
+        ctx.strokeRect(-86, -96, 172, 198);
 
         // Скотч сверху
         ctx.fillStyle = "rgba(246, 224, 145, 0.85)";
-        ctx.fillRect(-24, -76, 48, 13);
+        ctx.fillRect(-34, -106, 68, 17);
 
         // Фото (с правильным cover-кропом!)
         ctx.imageSmoothingEnabled = true;
         if (img.complete && img.naturalWidth > 0) {
-          drawImageCover(ctx, img, -52, -58, 104, 100);
+          drawImageCover(ctx, img, -72, -82, 144, 140);
         } else {
           ctx.fillStyle = "#2b3a5c";
-          ctx.fillRect(-52, -58, 104, 100);
+          ctx.fillRect(-72, -82, 144, 140);
         }
         ctx.strokeStyle = "#1c1820";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(-52, -58, 104, 100);
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-72, -82, 144, 140);
 
         // Название месяца
         ctx.fillStyle = "#1c1820";
-        ctx.font = "bold 17px 'EpilepsySans', monospace";
+        ctx.font = "bold 23px 'EpilepsySans', monospace";
         ctx.textAlign = "center";
-        ctx.fillText(ch.month.name, 0, 62);
+        ctx.fillText(ch.month.name, 0, 87);
 
         ctx.restore();
       });
@@ -434,11 +469,11 @@ window.FinaleEngine = (function () {
     statsEl.classList.add("hidden");
 
     const allImages = collectAllMemoryImages(true);
-    const totalCount = allImages.length;
+    const totalCount = countAllMemories();
     document.getElementById("stat-memories").textContent = String(totalCount);
     const lbl = document.getElementById("stat-memories-label");
     if (lbl) lbl.textContent = window.pluralRu(totalCount, "воспоминание", "воспоминания", "воспоминаний");
-    if (totalCount === 0) {
+    if (allImages.length === 0) {
       statsEl.classList.remove("hidden");
       return;
     }
@@ -885,7 +920,7 @@ window.FinaleEngine = (function () {
 
     ctx.fillStyle = "#1c1820";
     ctx.font = "bold 22px 'EpilepsySans', monospace";
-    const totalMem = collectAllMemoryImages().length;
+    const totalMem = countAllMemories();
     const memWord = window.pluralRu(totalMem, "ВОСПОМИНАНИЕ", "ВОСПОМИНАНИЯ", "ВОСПОМИНАНИЙ");
     ctx.fillText(`12 МЕСЯЦЕВ · ${totalMem} ${memWord}`, w / 2, 848);
     ctx.font = "bold 26px 'EpilepsySans', monospace";
