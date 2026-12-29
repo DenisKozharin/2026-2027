@@ -216,6 +216,9 @@ canvas {
   inset: 0;
   width: 100%;
   height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
 }
 
 .gift-sunburst {
@@ -307,19 +310,21 @@ canvas {
 .gift-3d-scene {
   width: 140px;
   height: 140px;
+  -webkit-perspective: 820px;
   perspective: 820px;
   display: flex;
   align-items: center;
   justify-content: center;
   transform-origin: center center;
+  isolation: isolate;
 }
 
 .gift-3d-cube {
   position: relative;
   width: 116px;
   height: 116px;
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .cube-face {
@@ -331,7 +336,9 @@ canvas {
   background-repeat: no-repeat;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  outline: 1px solid transparent;
 }
 
 .cube-front  { transform: rotateY(0deg) translateZ(58px); }
@@ -352,8 +359,10 @@ canvas {
   background-repeat: no-repeat;
   image-rendering: pixelated;
   transform: rotateX(90deg) translateZ(56px);
-  box-shadow: inset 0 0 24px #ff922b, 0 0 40px rgba(255, 224, 102, 0.85);
+  box-shadow: inset 0 0 22px #ff922b;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  outline: 1px solid transparent;
 }
 
 /* Аккуратная плотная крышка (+4px бортик вокруг коробки, плавно поднимается из JS) */
@@ -363,8 +372,8 @@ canvas {
   height: 124px;
   left: -4px;
   top: -4px;
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  will-change: transform;
 }
 
 .lid-top {
@@ -378,8 +387,11 @@ canvas {
   background-repeat: no-repeat;
   image-rendering: pixelated;
   transform: rotateX(90deg) translateZ(62px);
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  outline: 1px solid transparent;
 }
 
 .lid-rim {
@@ -392,7 +404,9 @@ canvas {
   background-size: 100% 100%;
   background-repeat: no-repeat;
   image-rendering: pixelated;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  outline: 1px solid transparent;
 }
 
 .lid-front { transform: rotateY(0deg) translateZ(62px); }
@@ -582,6 +596,41 @@ canvas {
   letter-spacing: 0.6px;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
   text-align: center;
+}
+
+.gift-loader-sub {
+  margin: -4px 0 0;
+  font-family: var(--font-pixel);
+  font-size: 12.5px;
+  color: rgba(219, 228, 255, 0.72);
+  text-align: center;
+}
+
+.gift-skip-loader {
+  margin-top: 2px;
+  background: none;
+  border: 2px solid rgba(255, 249, 230, 0.45);
+  color: #fff9e6;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.polaroid-video-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 16, 30, 0.58);
+  color: #fff9e6;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .gift-hint {
@@ -1297,6 +1346,7 @@ canvas {
 }
 
 .polaroid-media-wrap {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   background: #141624;

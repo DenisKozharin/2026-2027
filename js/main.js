@@ -69,14 +69,21 @@
   }
 
   /* ------------------------------------------------------------------------
-     0. ПРЕДЗАГРУЗКА (ЗИМНИЕ ФОТО + ПЕРВЫЕ 2 ТРЕКА) И ФОНОВОЕ КЕШИРОВАНИЕ
+     0. ПОЛНАЯ ПРЕДЗАГРУЗКА (ШРИФТЫ, ВСЕ ФОТО, ВСЯ МУЗЫКА И ВИДЕО)
      ------------------------------------------------------------------------ */
+  const isIOS = /iP(ad|hone|od)/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  const isSafariOrIOS = isIOS || isSafari;
+
   const preloadedImages = new Map();
   const preloadedVideos = new Map();
   window.MediaCache = {
     images: preloadedImages,
     videos: preloadedVideos,
-    getVideoSrc: (src) => preloadedVideos.get(src) || src
+    isSafariOrIOS,
+    // На iOS/Safari AVPlayer ненадёжно играет blob: URL (особенно в инкогнито) — всегда отдаём прямой H.264 +faststart!
+    getVideoSrc: (src) => (!isSafariOrIOS && preloadedVideos.get(src)) || src
   };
 
   function preloadImage(src, timeoutMs = 10000) {
@@ -99,93 +106,101 @@
     });
   }
 
-  function preloadVideoBlob(src, timeoutMs = 35000) {
-    if (!src || preloadedVideos.has(src) || location.protocol === "file:" || typeof fetch !== "function") {
+  function preloadVideoBlob(src, onProgress, timeoutMs = 40000) {
+    if (!src || isSafariOrIOS || preloadedVideos.has(src) || location.protocol === "file:" || typeof fetch !== "function") {
+      if (onProgress) onProgress(1);
       return Promise.resolve(false);
     }
-    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (conn && conn.saveData) return Promise.resolve(false);
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     const timer = setTimeout(() => {
       if (controller) controller.abort();
     }, timeoutMs);
-    return fetch(src, controller ? { signal: controller.signal } : undefined)
-      .then((res) => (res.ok ? res.blob() : null))
-      .then((blob) => {
+    return (async () => {
+      try {
+        const res = await fetch(src, controller ? { signal: controller.signal } : undefined);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const total = parseInt(res.headers.get("content-length") || "0", 10);
+        let blob;
+        if (res.body && typeof res.body.getReader === "function") {
+          const reader = res.body.getReader();
+          const chunks = [];
+          let loaded = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              loaded += value.byteLength;
+              if (onProgress) {
+                if (total > 0) onProgress(Math.min(0.99, loaded / total));
+                else onProgress(Math.min(0.95, 1 - Math.exp(-loaded / (3 * 1024 * 1024))));
+              }
+            }
+          }
+          blob = new Blob(chunks, { type: res.headers.get("content-type") || "video/mp4" });
+        } else {
+          blob = await res.blob();
+        }
         clearTimeout(timer);
         if (blob && blob.size > 0) {
           preloadedVideos.set(src, URL.createObjectURL(blob));
+          if (onProgress) onProgress(1);
           return true;
         }
+        if (onProgress) onProgress(1);
         return false;
-      })
-      .catch(() => {
+      } catch (_) {
         clearTimeout(timer);
+        if (onProgress) onProgress(1);
         return false;
-      });
+      }
+    })();
   }
 
   function collectMediaSets() {
     const sm = cfg.seasonMusic || {};
-    const criticalImages = new Set();
-    const bgThumbs = new Set();
-    const bgPhotos = new Set();
-    const criticalTracks = [];
-    const bgTracks = [];
-    const smallVideos = [];
-    const otherVideos = [];
+    const allThumbs = new Set();
+    const allPhotos = new Set();
+    const allTracks = [];
+    const allVideos = [];
 
     const addUnique = (arr, val) => {
       if (val && !arr.includes(val)) arr.push(val);
     };
 
-    // Первые 2 обязательных трека: начало зимы + весна
-    addUnique(criticalTracks, sm.winter_start || sm.winter || cfg.backgroundMusic);
-    addUnique(criticalTracks, sm.spring);
-
-    // Остальные сезонные треки — в фоновый кеш
-    [sm.summer, sm.autumn, sm.winter_end, sm.winter, cfg.kartMusic, cfg.backgroundMusic].forEach((t) => {
-      if (t && !criticalTracks.includes(t)) addUnique(bgTracks, t);
+    // Все сезонные треки + Марио Карт загружаем сразу в память (Web Audio ArrayBuffer — работает даже в инкогнито iOS!)
+    [sm.winter_start, sm.spring, cfg.kartMusic, sm.summer, sm.autumn, sm.winter_end, sm.winter, cfg.backgroundMusic].forEach((t) => {
+      addUnique(allTracks, t);
     });
 
-    // Фото и видео из всех 12 месяцев
+    // Все фото, превью, видео и голосовые из 12 месяцев
     (cfg.months || []).forEach((m) => {
-      const isWinter = m.season === "winter";
       (m.memories || []).forEach((mem) => {
         if (mem.type === "photo" || (!mem.type && mem.src && /\.(jpe?g|png|webp|gif)$/i.test(mem.src))) {
-          if (isWinter) {
-            if (mem.thumb) criticalImages.add(mem.thumb);
-            if (mem.src) criticalImages.add(mem.src);
-          } else {
-            if (mem.thumb) bgThumbs.add(mem.thumb);
-            if (mem.src) bgPhotos.add(mem.src);
-          }
+          if (mem.thumb) allThumbs.add(mem.thumb);
+          if (mem.src) allPhotos.add(mem.src);
         } else if (mem.type === "video" && mem.src) {
-          if (mem.poster) (isWinter ? criticalImages : bgThumbs).add(mem.poster);
-          if (m.season === "spring") addUnique(smallVideos, mem.src);
-          else addUnique(otherVideos, mem.src);
+          if (mem.poster) allThumbs.add(mem.poster);
+          addUnique(allVideos, mem.src);
         } else if (mem.type === "audio" && mem.src) {
-          addUnique(bgTracks, mem.src);
+          addUnique(allTracks, mem.src);
         }
-        if (mem.voice) addUnique(bgTracks, mem.voice);
+        if (mem.voice) addUnique(allTracks, mem.voice);
       });
-      if (m.voice) addUnique(bgTracks, m.voice);
+      if (m.voice) addUnique(allTracks, m.voice);
     });
 
     // Особые интерактивчики
-    if (cfg.hamsterPhoto && cfg.hamsterPhoto.src) bgPhotos.add(cfg.hamsterPhoto.src);
-    if (cfg.catVideo && cfg.catVideo.src) smallVideos.unshift(cfg.catVideo.src);
-    if (cfg.treeSecretVideo && cfg.treeSecretVideo.src) smallVideos.unshift(cfg.treeSecretVideo.src);
-    if (cfg.letter && cfg.letter.voice) addUnique(bgTracks, cfg.letter.voice);
+    if (cfg.hamsterPhoto && cfg.hamsterPhoto.src) allPhotos.add(cfg.hamsterPhoto.src);
+    if (cfg.catVideo && cfg.catVideo.src) addUnique(allVideos, cfg.catVideo.src);
+    if (cfg.treeSecretVideo && cfg.treeSecretVideo.src) addUnique(allVideos, cfg.treeSecretVideo.src);
+    if (cfg.letter && cfg.letter.voice) addUnique(allTracks, cfg.letter.voice);
 
     return {
-      criticalImages: Array.from(criticalImages),
-      bgThumbs: Array.from(bgThumbs).filter((u) => !criticalImages.has(u)),
-      bgPhotos: Array.from(bgPhotos).filter((u) => !criticalImages.has(u)),
-      criticalTracks,
-      bgTracks,
-      smallVideos: Array.from(new Set(smallVideos)),
-      otherVideos: Array.from(new Set(otherVideos))
+      allThumbs: Array.from(allThumbs),
+      allPhotos: Array.from(allPhotos),
+      allTracks,
+      allVideos
     };
   }
 
@@ -203,67 +218,76 @@
   }
 
   function startBackgroundCache(sets) {
+    // Если пользователь нажал «пропустить» или что-то не докачалось — догружаем тихо в фоне
     const start = async () => {
-      // 1. Все оставшиеся превью (лёгкие, ~300 КБ)
-      await runWithConcurrency(sets.bgThumbs, 3, (src) => preloadImage(src, 12000));
-      // 2. Все оставшиеся полноразмерные фото (~4.6 МБ)
-      await runWithConcurrency(sets.bgPhotos, 2, (src) => preloadImage(src, 15000));
-      // 3. Оставшиеся сезонные треки (лето, осень, финальная зима) в blob-кеш SoundEngine
-      for (const track of sets.bgTracks) {
-        await window.SoundEngine.preloadTrack(track, null, 25000);
+      await runWithConcurrency(sets.allThumbs, 3, (src) => preloadImage(src, 12000));
+      await runWithConcurrency(sets.allPhotos, 2, (src) => preloadImage(src, 18000));
+      for (const track of sets.allTracks) {
+        if (!window.SoundEngine.isTrackLoaded(track)) {
+          await window.SoundEngine.preloadTrack(track, null, 30000);
+        }
       }
-      // 4. Небольшие и ключевые видео — кешируем в blob для мгновенного запуска
-      for (const vid of sets.smallVideos) {
-        await preloadVideoBlob(vid, 30000);
-      }
-      // 5. Остальные видео — тихо догружаем в blob-кеш по одному
-      for (const vid of sets.otherVideos) {
-        await preloadVideoBlob(vid, 50000);
+      if (!isSafariOrIOS) {
+        for (const vid of sets.allVideos) {
+          if (!preloadedVideos.has(vid)) await preloadVideoBlob(vid, null, 45000);
+        }
       }
     };
-    setTimeout(() => { start().catch(() => {}); }, 350);
+    setTimeout(() => { start().catch(() => {}); }, 400);
   }
 
   function runGiftPreloader(sets, onReady) {
     const loaderEl = document.getElementById("gift-loader");
     const fillEl = document.getElementById("gift-loader-fill");
     const textEl = document.getElementById("gift-loader-text");
+    const subEl = document.getElementById("gift-loader-sub");
+    const skipEl = document.getElementById("gift-skip-loader");
     const hintEl = document.getElementById("gift-hint");
     const btnEl = document.getElementById("gift-box-btn");
 
-    const imgTasks = sets.criticalImages.map((src) => ({
-      kind: "img",
-      src,
-      weight: /\/thumbs\//.test(src) ? 0.5 : 2.5,
-      progress: 0
-    }));
-    const trackTasks = sets.criticalTracks.map((src) => ({
-      kind: "track",
-      src,
-      weight: 22,
-      progress: 0
-    }));
-    const fontTask = {
-      kind: "fonts",
-      src: "fonts",
-      weight: 4,
-      progress: 0
-    };
-    const tasks = [fontTask, ...imgTasks, ...trackTasks];
+    const fontTask = { kind: "fonts", src: "fonts", weight: 4, progress: 0 };
+    const thumbTasks = sets.allThumbs.map((src) => ({ kind: "thumb", src, weight: 0.4, progress: 0 }));
+    const photoTasks = sets.allPhotos.map((src) => ({ kind: "photo", src, weight: 1.5, progress: 0 }));
+    const trackTasks = sets.allTracks.map((src) => ({ kind: "track", src, weight: 14, progress: 0 }));
+    const videoTasks = isSafariOrIOS
+      ? []
+      : sets.allVideos.map((src) => ({ kind: "video", src, weight: 10, progress: 0 }));
+
+    const tasks = [fontTask, ...thumbTasks, ...photoTasks, ...trackTasks, ...videoTasks];
     const totalWeight = tasks.reduce((s, t) => s + t.weight, 0) || 1;
 
     let displayPct = 0;
     let done = false;
+    let stageLabel = "загружаем шрифты и фото...";
+
+    const finishAll = () => {
+      if (done) return;
+      done = true;
+      tasks.forEach((t) => { t.progress = 1; });
+      if (skipEl) skipEl.classList.add("hidden");
+    };
 
     const getTargetPct = () => {
       const sum = tasks.reduce((s, t) => s + t.weight * t.progress, 0);
       return Math.min(100, (sum / totalWeight) * 100);
     };
 
+    // Если сеть совсем медленная — через 18 сек показываем аккуратную кнопку пропуска
+    const skipTimer = setTimeout(() => {
+      if (!done && skipEl) skipEl.classList.remove("hidden");
+    }, 18000);
+    if (skipEl) {
+      skipEl.onclick = () => {
+        clearTimeout(safetyTimer);
+        clearTimeout(skipTimer);
+        finishAll();
+      };
+    }
+
     const uiTimer = setInterval(() => {
       const target = done ? 100 : getTargetPct();
       if (displayPct < target) {
-        displayPct = Math.min(target, displayPct + Math.max(0.8, (target - displayPct) * 0.28));
+        displayPct = Math.min(target, displayPct + Math.max(0.8, (target - displayPct) * 0.25));
       }
       const rounded = Math.round(displayPct);
       if (fillEl) fillEl.style.width = `${displayPct.toFixed(1)}%`;
@@ -272,8 +296,14 @@
           ? "готово! ✨"
           : `готовим подарок... ${rounded}%`;
       }
+      if (subEl) {
+        subEl.textContent = done
+          ? "можно открывать!"
+          : stageLabel;
+      }
       if (done && displayPct >= 99.6) {
         clearInterval(uiTimer);
+        clearTimeout(skipTimer);
         if (fillEl) fillEl.style.width = "100%";
         if (textEl) textEl.textContent = "готово! ✨";
         setTimeout(() => {
@@ -284,63 +314,72 @@
             if (btnEl) btnEl.classList.remove("is-loading");
             onReady();
           }, 260);
-        }, 240);
+        }, 220);
       }
     }, 50);
 
-    const finishAll = () => {
-      if (done) return;
-      done = true;
-      tasks.forEach((t) => { t.progress = 1; });
-    };
+    // Общая страховка на случай пропавшего интернета
+    const safetyTimer = setTimeout(finishAll, 60000);
 
-    // Общая страховка на случай очень медленного или пропавшего интернета
-    const safetyTimer = setTimeout(finishAll, 32000);
+    (async () => {
+      // 1) Шрифты
+      stageLabel = "загружаем шрифты...";
+      if (document.fonts && document.fonts.load) {
+        const specs = [
+          "400 24px 'EpilepsySans'",
+          "700 24px 'EpilepsySans'",
+          "400 28px 'SorbonneZirkular'"
+        ];
+        let doneCnt = 0;
+        const timeout = new Promise((res) => setTimeout(res, 8000));
+        const loader = Promise.all(
+          specs.map((spec) =>
+            document.fonts.load(spec, "Оля и Денис 2026 ♥")
+              .catch(() => {})
+              .then(() => {
+                doneCnt++;
+                fontTask.progress = Math.max(fontTask.progress, doneCnt / specs.length);
+              })
+          )
+        );
+        await Promise.race([loader, timeout]);
+      }
+      fontTask.progress = 1;
 
-    const imgPromise = runWithConcurrency(imgTasks, 4, async (task) => {
-      await preloadImage(task.src, 12000);
-      task.progress = 1;
-    });
+      // 2) Все превью и фотографии (аккуратно по 3 параллельно, чтобы не душить iPhone)
+      stageLabel = "загружаем фотографии...";
+      await runWithConcurrency([...thumbTasks, ...photoTasks], 3, async (task) => {
+        if (done) return;
+        await preloadImage(task.src, 15000);
+        task.progress = 1;
+      });
 
-    const trackPromise = Promise.all(
-      trackTasks.map(async (task) => {
+      // 3) Вся музыка (включая Марио Карт!) — по 2 трека параллельно в Web Audio кеш
+      stageLabel = "загружаем музыку...";
+      await runWithConcurrency(trackTasks, 2, async (task) => {
+        if (done) return;
         await window.SoundEngine.preloadTrack(task.src, (p) => {
           if (p > task.progress) task.progress = p;
-        }, 22000);
+        }, 30000);
         task.progress = 1;
-      })
-    );
+      });
 
-    const fontPromise = (async () => {
-      if (!document.fonts || !document.fonts.load) {
-        fontTask.progress = 1;
-        return;
+      // 4) Видео (на ПК/Android — в blob-кеш; на iOS/Safari видео идут прямым H.264 потоком без багов!)
+      if (videoTasks.length > 0 && !done) {
+        stageLabel = "загружаем видео...";
+        await runWithConcurrency(videoTasks, 2, async (task) => {
+          if (done) return;
+          await preloadVideoBlob(task.src, (p) => {
+            if (p > task.progress) task.progress = p;
+          }, 40000);
+          task.progress = 1;
+        });
       }
-      const specs = [
-        "400 24px 'EpilepsySans'",
-        "700 24px 'EpilepsySans'",
-        "400 28px 'SorbonneZirkular'"
-      ];
-      let doneCnt = 0;
-      const timeout = new Promise((res) => setTimeout(res, 8000));
-      const loader = Promise.all(
-        specs.map((spec) =>
-          document.fonts.load(spec, "Оля и Денис 2026 ♥")
-            .catch(() => {})
-            .then(() => {
-              doneCnt++;
-              fontTask.progress = Math.max(fontTask.progress, doneCnt / specs.length);
-            })
-        )
-      );
-      await Promise.race([loader, timeout]);
-      fontTask.progress = 1;
-    })();
 
-    Promise.all([fontPromise, imgPromise, trackPromise]).then(() => {
       clearTimeout(safetyTimer);
+      clearTimeout(skipTimer);
       finishAll();
-    });
+    })();
   }
 
   /* ------------------------------------------------------------------------

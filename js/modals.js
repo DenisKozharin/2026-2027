@@ -345,6 +345,13 @@ window.ModalsUI = (function () {
     };
 
     if (mediaType === "video") {
+      const loadingEl = document.createElement("div");
+      loadingEl.className = "polaroid-video-loading";
+      loadingEl.textContent = "загружаем видео... ⏳";
+      const hideLoading = () => {
+        if (loadingEl && loadingEl.parentNode) loadingEl.parentNode.removeChild(loadingEl);
+      };
+
       const video = document.createElement("video");
       video.src = (window.MediaCache && window.MediaCache.getVideoSrc)
         ? window.MediaCache.getVideoSrc(item.src)
@@ -352,16 +359,27 @@ window.ModalsUI = (function () {
       if (item.poster || item.thumb) video.poster = item.poster || item.thumb;
       video.controls = true;
       video.playsInline = true;
-      video.preload = "metadata";
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
+      video.preload = "auto";
       video.className = "polaroid-media polaroid-media-video";
-      video.addEventListener("play", () => window.SoundEngine.setMediaPlaying(true));
+      video.addEventListener("loadeddata", hideLoading);
+      video.addEventListener("canplay", hideLoading);
+      video.addEventListener("playing", hideLoading);
+      video.addEventListener("play", () => {
+        hideLoading();
+        window.SoundEngine.setMediaPlaying(true);
+      });
       video.addEventListener("pause", () => window.SoundEngine.setMediaPlaying(false));
       video.addEventListener("ended", () => window.SoundEngine.setMediaPlaying(false));
       video.addEventListener("error", () => {
+        hideLoading();
         window.SoundEngine.setMediaPlaying(false);
-        showLoadError(`Не удалось открыть видео:\n${item.src}\nПроверь имя файла в assets/videos/ (лучше .mp4)`);
+        showLoadError(`Не удалось открыть видео:\n${item.src}\nПроверь интернет и формат .mp4`);
       });
       mediaWrap.appendChild(video);
+      mediaWrap.appendChild(loadingEl);
+      try { video.load(); } catch (_) {}
       video.play().catch(() => {});
     } else if (mediaType === "audio") {
       const audioCard = document.createElement("div");

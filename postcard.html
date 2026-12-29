@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Новогодняя открытка с QR-кодом — Оля ♥ Денис</title>
+  <title>Студия новогодних открыток с QR-кодом — Оля ♥ Денис</title>
+  <style id="dynamic-page-style">
+    @page { size: 297mm 210mm; margin: 0; }
+  </style>
   <style>
     @font-face {
       font-family: "EpilepsySans";
@@ -30,15 +33,33 @@
     :root {
       --ink: #1c1820;
       --cream: #fff9e6;
-      --cream-dark: #f2e5c2;
+      --cream-soft: #fdfbf2;
       --yellow: #ffd43b;
-      --gold-dark: #9c4a12;
       --pink: #ff4d6d;
-      --night-top: #0b1330;
-      --night-mid: #162350;
-      --night-bot: #23376e;
       --font-pixel: "EpilepsySans", monospace;
       --font-hand: "SorbonneZirkular", cursive;
+      /* Переменные активной темы (обновляются из JS) */
+      --t-bg1: #0b1330;
+      --t-bg2: #172758;
+      --t-bg3: #2a437e;
+      --t-accent: #ffd43b;
+      --t-accent2: #ff4d6d;
+      --t-accent-dark: #9c4a12;
+      --t-title: #ffd43b;
+      --t-text: #fff9e6;
+      --t-frame: #ffd43b;
+      --t-paper: #fff9e6;
+      --t-paper-ink: #1c1820;
+      --t-paper-muted: #5c4b3d;
+      --t-line: rgba(130, 160, 200, 0.3);
+      --t-pill-bg: #ff4d6d;
+      --t-pill-fg: #ffffff;
+      --t-footer-bg: rgba(11, 18, 48, 0.72);
+      --t-dash: rgba(224, 49, 49, 0.48);
+      --t-snow1: #c8daf2;
+      --t-snow2: #e3eeff;
+      --t-snow3: #f6faff;
+      --t-shadow: rgba(28, 24, 32, 0.3);
     }
 
     * {
@@ -51,94 +72,102 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background: #0a1026;
+      background: #0d1224;
       color: var(--ink);
       font-family: var(--font-pixel);
     }
 
-    /* ================= ПАНЕЛЬ НАСТРОЕК (скрывается при печати) ================= */
-    .toolbar {
-      max-width: 920px;
-      margin: 22px auto 0;
-      padding: 18px 20px;
+    /* ================= ПАНЕЛЬ УПРАВЛЕНИЯ (скрывается при печати) ================= */
+    .studio-bar {
+      max-width: 1180px;
+      margin: 18px auto 0;
+      padding: 16px 18px 18px;
       background: var(--cream);
       border: 4px solid var(--ink);
-      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
-    .toolbar-head {
+    .bar-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      border-bottom: 2px dashed rgba(28, 24, 32, 0.25);
+      padding-bottom: 10px;
     }
 
-    .toolbar-title {
+    .bar-title {
       margin: 0;
       font-size: 20px;
       font-weight: 700;
-      color: var(--ink);
     }
 
-    .toolbar-sub {
+    .bar-sub {
       margin: 3px 0 0;
       font-size: 13px;
       color: #5c4b3d;
     }
 
-    .toolbar-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-    }
-
-    .field {
+    .top-actions {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
-    .field label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #4a3f38;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-
-    .field input[type="text"],
-    .field input[type="url"] {
-      font-family: var(--font-pixel);
-      font-size: 14px;
-      padding: 8px 10px;
-      border: 3px solid var(--ink);
-      background: #fff;
-      color: var(--ink);
-      outline: none;
-    }
-
-    .field input:focus {
-      background: #fff9db;
-    }
-
-    .toolbar-actions {
+    .section-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+    }
+
+    .row-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #5c4b3d;
+      min-width: 78px;
+      letter-spacing: 0.4px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border: 2.5px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip-btn:hover { background: #fff3bf; }
+    .chip-btn.active {
+      background: var(--yellow);
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12), 0 2px 0 var(--ink);
+    }
+    .theme-swatch {
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid var(--ink);
+      display: inline-block;
     }
 
     .btn {
       appearance: none;
       font-family: var(--font-pixel);
       font-weight: 700;
-      font-size: 14px;
-      padding: 9px 15px;
-      border: 3px solid var(--ink);
+      font-size: 13.5px;
+      padding: 8px 13px;
+      border: 2.5px solid var(--ink);
       box-shadow: 0 3px 0 var(--ink);
       cursor: pointer;
       background: #fff;
@@ -146,6 +175,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
     }
     .btn:active {
       transform: translateY(2px);
@@ -153,561 +183,830 @@
     }
     .btn-yellow { background: var(--yellow); }
     .btn-pink { background: var(--pink); color: #fff; }
+    .btn-purple { background: #6741d9; color: #fff; }
     .btn-file input { display: none; }
 
-    .toggle-label {
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 8px 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .field.wide {
+      grid-column: span 2;
+    }
+    @media (max-width: 680px) {
+      .field.wide { grid-column: span 1; }
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4f4239;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+    }
+
+    .field input,
+    .field textarea {
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      padding: 6px 8px;
+      border: 2.5px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      width: 100%;
+    }
+    .field textarea {
+      min-height: 62px;
+      resize: vertical;
+      line-height: 1.3;
+    }
+    .field input:focus,
+    .field textarea:focus {
+      background: #fff9db;
+    }
+
+    .toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .toggles-row label {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 14px;
+      gap: 5px;
       cursor: pointer;
-      user-select: none;
     }
-    .toggle-label input {
-      width: 16px;
-      height: 16px;
+    .toggles-row input {
+      width: 15px;
+      height: 15px;
       accent-color: var(--pink);
     }
 
-    .qr-status {
-      font-size: 13px;
-      color: #5c4b3d;
+    .status-pill {
       margin-left: auto;
+      font-size: 12px;
+      color: #4a3f38;
+      background: #fff3bf;
+      border: 2px solid var(--ink);
+      padding: 4px 8px;
     }
 
-    /* ================= ПРЕДПРОСМОТР ДВУХ СТОРОН ================= */
-    .cards-stage {
-      max-width: 960px;
-      margin: 26px auto 46px;
+    details.editor-details {
+      border: 2.5px solid var(--ink);
+      background: #fffdf5;
+      padding: 8px 12px;
+    }
+    details.editor-details summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      list-style: none;
+    }
+    details.editor-details summary::-webkit-details-marker { display: none; }
+    details.editor-details[open] summary {
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px dashed rgba(28, 24, 32, 0.2);
+    }
+
+    .print-tip {
+      max-width: 1180px;
+      margin: 14px auto 0;
+      padding: 8px 14px;
+      background: rgba(255, 249, 230, 0.12);
+      border: 1.5px solid rgba(255, 212, 59, 0.45);
+      color: #e9efff;
+      font-size: 13px;
+      text-align: center;
+    }
+    .print-tip strong { color: var(--yellow); }
+
+    /* ================= СЦЕНА ПРЕДПРОСМОТРА ЛИСТОВ A4 ================= */
+    .sheets-stage {
+      max-width: 1260px;
+      margin: 18px auto 52px;
       padding: 0 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 32px;
-    }
-
-    .card-slot {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 28px;
     }
 
-    .card-slot-label {
-      color: #b7c6ee;
+    .sheet-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sheet-label-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #bfd0f5;
       font-size: 13px;
-      letter-spacing: 1px;
+      letter-spacing: 0.7px;
       text-transform: uppercase;
     }
 
-    /* Формат открытки: A6 (105 × 148 мм) */
-    .postcard {
-      width: 105mm;
-      height: 148mm;
-      position: relative;
+    .sheet-frame {
       overflow: hidden;
-      border: 1px dashed rgba(255, 255, 255, 0.25);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-      flex-shrink: 0;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #fff;
     }
 
-    /* -------- ЛИЦЕВАЯ СТОРОНА -------- */
-    .postcard-front {
-      background: linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 48%, var(--night-bot) 76%, #2f4b86 100%);
+    /* Настоящий размер A4, на экране аккуратно масштабируется через CSS transform */
+    .sheet {
+      position: relative;
+      overflow: hidden;
+      transform-origin: top left;
+      background: var(--t-paper);
+      color: var(--t-paper-ink);
+    }
+    .sheet.landscape {
+      width: 297mm;
+      height: 210mm;
+    }
+    .sheet.portrait {
+      width: 210mm;
+      height: 297mm;
+    }
+
+    .sheet-halves {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Линии сгиба / реза */
+    .fold-line-v {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      border-left: 2px dashed rgba(120, 130, 150, 0.65);
+      z-index: 25;
+      pointer-events: none;
+    }
+    .fold-tag {
+      position: absolute;
+      top: 5mm;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.88);
+      color: #3d4454;
+      border: 1px solid rgba(28, 24, 32, 0.35);
+      padding: 1.2mm 3mm;
+      font-size: 9px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      z-index: 26;
+      pointer-events: none;
+    }
+    .fold-notch-top,
+    .fold-notch-bot {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      z-index: 26;
+      pointer-events: none;
+    }
+    .fold-notch-top {
+      top: 0;
+      border-left: 3mm solid transparent;
+      border-right: 3mm solid transparent;
+      border-top: 4mm solid rgba(28, 24, 32, 0.55);
+    }
+    .fold-notch-bot {
+      bottom: 0;
+      border-left: 3mm solid transparent;
+      border-right: 3mm solid transparent;
+      border-bottom: 4mm solid rgba(28, 24, 32, 0.55);
+    }
+
+    /* Интерактивное редактирование прямо на открытке */
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 2px;
+      transition: box-shadow 0.12s ease;
+    }
+    [contenteditable="true"]:hover {
+      box-shadow: inset 0 0 0 1.5px rgba(255, 212, 59, 0.75);
+    }
+    [contenteditable="true"]:focus {
+      box-shadow: inset 0 0 0 2px #ff4d6d;
+    }
+
+    /* ================= ПАНЕЛИ (СТОРОНЫ ОТКРЫТКИ) ================= */
+    .panel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 7mm 6mm 6.5mm;
-      color: var(--cream);
+      padding: 11mm 10mm 10mm;
     }
 
-    .front-frame {
+    /* Тёмная/цветная праздничная обложка */
+    .panel-cover {
+      background: linear-gradient(180deg, var(--t-bg1) 0%, var(--t-bg2) 52%, var(--t-bg3) 100%);
+      color: var(--t-text);
+    }
+
+    /* Светлая внутренняя сторона (кремовая бумага) */
+    .panel-paper {
+      background: var(--t-paper);
+      color: var(--t-paper-ink);
+      background-image: radial-gradient(rgba(28, 24, 32, 0.045) 1px, transparent 1px);
+      background-size: 11px 11px;
+    }
+
+    /* Разлинованная бумага для письма */
+    .panel-lined {
+      background-color: var(--t-paper);
+      color: var(--t-paper-ink);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 9.2mm,
+        var(--t-line) 9.2mm,
+        var(--t-line) 9.6mm
+      );
+      background-position: 0 18mm;
+    }
+
+    /* Декоративные рамки */
+    .frame-cover {
       position: absolute;
-      inset: 3.4mm;
-      border: 2.5px solid var(--yellow);
+      inset: 5.5mm;
+      border: 3px solid var(--t-frame);
       pointer-events: none;
       z-index: 4;
     }
-    .front-frame::before {
+    .frame-cover::before {
       content: "";
       position: absolute;
-      inset: 1.5mm;
+      inset: 2mm;
       border: 1.5px solid rgba(255, 249, 230, 0.45);
     }
-
-    .corner-dot {
+    .frame-paper {
       position: absolute;
-      width: 7px;
-      height: 7px;
-      background: var(--yellow);
-      border: 1.5px solid var(--ink);
-      z-index: 5;
+      inset: 5.5mm;
+      border: 3px solid var(--ink);
+      pointer-events: none;
+      z-index: 4;
     }
-    .c-tl { top: 2.2mm; left: 2.2mm; }
-    .c-tr { top: 2.2mm; right: 2.2mm; }
-    .c-bl { bottom: 2.2mm; left: 2.2mm; }
-    .c-br { bottom: 2.2mm; right: 2.2mm; }
+    .frame-paper::before {
+      content: "";
+      position: absolute;
+      inset: 2mm;
+      border: 2px dashed var(--t-dash);
+    }
 
-    #front-stars-canvas {
+    .corner-sq {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: var(--t-accent);
+      border: 2px solid var(--ink);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .sq-tl { top: 4.1mm; left: 4.1mm; }
+    .sq-tr { top: 4.1mm; right: 4.1mm; }
+    .sq-bl { bottom: 4.1mm; left: 4.1mm; }
+    .sq-br { bottom: 4.1mm; right: 4.1mm; }
+
+    .corner-ht {
+      position: absolute;
+      font-size: 14px;
+      color: var(--t-accent2);
+      z-index: 5;
+      pointer-events: none;
+      line-height: 1;
+    }
+    .ht-tl { top: 7mm; left: 7.5mm; }
+    .ht-tr { top: 7mm; right: 7.5mm; }
+    .ht-bl { bottom: 7mm; left: 7.5mm; }
+    .ht-br { bottom: 7mm; right: 7.5mm; }
+
+    canvas.stars-bg {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
       image-rendering: pixelated;
+      pointer-events: none;
     }
 
-    .front-header {
-      position: relative;
-      z-index: 3;
-      text-align: center;
-      margin-top: 2mm;
-    }
-
-    .year-ribbon {
+    .ribbon {
       display: inline-block;
-      background: var(--pink);
-      color: #fff;
+      background: var(--t-pill-bg);
+      color: var(--t-pill-fg);
       font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 1.4px;
-      padding: 4px 12px;
-      border: 2.5px solid var(--ink);
+      font-size: 16px;
+      letter-spacing: 1.5px;
+      padding: 5px 15px;
+      border: 3px solid var(--ink);
       box-shadow: 0 3px 0 var(--ink);
-      margin-bottom: 5mm;
     }
 
-    .front-title {
-      margin: 0;
-      font-size: 32px;
+    .cover-title {
+      margin: 4mm 0 0;
+      font-size: 46px;
       font-weight: 700;
       line-height: 1.05;
-      color: var(--yellow);
+      color: var(--t-title);
       text-shadow:
-        2.5px 2.5px 0 var(--ink),
-        -2.5px 2.5px 0 var(--ink),
-        2.5px -2.5px 0 var(--ink),
-        -2.5px -2.5px 0 var(--ink),
-        0 5px 0 var(--gold-dark);
+        3px 3px 0 var(--ink),
+        -3px 3px 0 var(--ink),
+        3px -3px 0 var(--ink),
+        -3px -3px 0 var(--ink),
+        0 6px 0 var(--t-accent-dark);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 10px;
       white-space: nowrap;
     }
-
-    .title-heart {
+    .cover-heart {
       font-size: 1.24em;
-      color: var(--pink);
+      color: var(--t-accent2);
       text-shadow:
-        2.5px 2.5px 0 var(--ink),
-        -2.5px 2.5px 0 var(--ink),
-        2.5px -2.5px 0 var(--ink),
-        -2.5px -2.5px 0 var(--ink),
-        0 5px 0 #8f1a33;
-      transform: translateY(-2px);
+        3px 3px 0 var(--ink),
+        -3px 3px 0 var(--ink),
+        3px -3px 0 var(--ink),
+        -3px -3px 0 var(--ink),
+        0 6px 0 #8f1a33;
       display: inline-block;
+      transform: translateY(-2px);
     }
-
-    .front-subtitle {
-      margin: 3.2mm 0 0;
-      font-size: 14px;
-      color: var(--cream);
+    .cover-subtitle {
+      margin: 3.5mm 0 0;
+      font-size: 19px;
+      color: var(--t-text);
       letter-spacing: 0.7px;
-      text-shadow: 0 2px 0 var(--ink);
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
     }
 
-    .scene-box {
+    .cover-footer {
       position: relative;
       z-index: 3;
-      width: 92mm;
-      height: 62mm;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      margin: 0;
+      background: var(--t-footer-bg);
+      border: 2.5px solid var(--t-frame);
+      padding: 5px 14px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+      font-size: 16px;
+      color: var(--t-text);
+      text-align: center;
     }
 
-    #front-scene-canvas {
-      width: 100%;
-      height: 100%;
+    .scene-canvas {
+      position: relative;
+      z-index: 3;
       display: block;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
 
-    .front-footer {
+    /* Полароидный QR */
+    .qr-card {
       position: relative;
       z-index: 3;
-      text-align: center;
-      margin-bottom: 1.2mm;
-      background: rgba(11, 18, 48, 0.72);
-      border: 2px solid var(--cream);
-      padding: 4px 12px;
-      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
-    }
-
-    .front-footer-text {
-      margin: 0;
-      font-size: 13px;
-      color: var(--cream);
-      letter-spacing: 0.4px;
-    }
-
-    /* -------- ОБОРОТНАЯ СТОРОНА (С QR) -------- */
-    .postcard-back {
-      background: var(--cream);
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9mm 7.5mm 7mm;
-      background-image:
-        radial-gradient(rgba(28, 24, 32, 0.05) 1px, transparent 1px);
-      background-size: 10px 10px;
-    }
-
-    .back-frame {
-      position: absolute;
-      inset: 3.4mm;
-      border: 3px solid var(--ink);
-      pointer-events: none;
-    }
-    .back-frame::before {
-      content: "";
-      position: absolute;
-      inset: 1.8mm;
-      border: 2px dashed rgba(224, 49, 49, 0.55);
-    }
-
-    .back-corner {
-      position: absolute;
-      font-size: 12px;
-      color: var(--pink);
-      line-height: 1;
-      text-shadow: 0 1px 0 var(--ink);
-    }
-    .bc-tl { top: 4.5mm; left: 4.8mm; }
-    .bc-tr { top: 4.5mm; right: 4.8mm; }
-    .bc-bl { bottom: 4.5mm; left: 4.8mm; }
-    .bc-br { bottom: 4.5mm; right: 4.8mm; }
-
-    .back-head {
-      position: relative;
-      z-index: 2;
-      text-align: center;
-      margin-top: 1.5mm;
-    }
-
-    .back-greeting {
-      margin: 0;
-      font-family: var(--font-hand);
-      font-size: 27px;
-      line-height: 1.08;
-      color: var(--ink);
-    }
-
-    .back-lead {
-      margin: 2.5mm 0 0;
-      font-size: 13px;
-      line-height: 1.38;
-      color: #4b3d35;
-      max-width: 82mm;
-    }
-
-    /* Полароидная рамка под QR-код */
-    .qr-polaroid {
-      position: relative;
-      z-index: 2;
       background: #fffef9;
-      border: 3.5px solid var(--ink);
-      box-shadow: 5px 6px 0 rgba(28, 24, 32, 0.25);
-      padding: 4mm 4mm 3.5mm;
+      border: 4px solid var(--ink);
+      box-shadow: 6px 7px 0 var(--t-shadow);
+      padding: 5.5mm 5.5mm 4.5mm;
       transform: rotate(-1.2deg);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2.4mm;
+      gap: 3mm;
     }
-
+    .qr-card.straight {
+      transform: none;
+      box-shadow: 5px 6px 0 rgba(28, 24, 32, 0.16);
+    }
     .qr-tape {
       position: absolute;
-      top: -3.4mm;
+      top: -4mm;
       left: 50%;
-      transform: translateX(-50%) rotate(1.5deg);
-      width: 24mm;
-      height: 5.5mm;
+      transform: translateX(-50%) rotate(1.6deg);
+      width: 30mm;
+      height: 7mm;
       background: rgba(255, 212, 59, 0.85);
-      border: 1.5px solid rgba(28, 24, 32, 0.25);
+      border: 1.5px solid rgba(28, 24, 32, 0.28);
     }
-
-    .qr-square {
-      width: 48mm;
-      height: 48mm;
+    .qr-box {
+      width: 68mm;
+      height: 68mm;
       background: var(--cream);
-      border: 2.5px solid var(--ink);
+      border: 3px solid var(--ink);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       position: relative;
     }
-
-    .qr-square img {
+    .qr-box.lg { width: 78mm; height: 78mm; }
+    .qr-box.sm { width: 52mm; height: 52mm; }
+    .qr-box img {
       width: 100%;
       height: 100%;
       object-fit: contain;
       image-rendering: pixelated;
-      image-rendering: crisp-edges;
       display: block;
-    }
-
-    .qr-placeholder {
-      width: 100%;
-      height: 100%;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .qr-placeholder canvas {
-      width: 100%;
-      height: 100%;
-      image-rendering: pixelated;
     }
     .qr-placeholder-tag {
       position: absolute;
       background: var(--yellow);
       border: 2.5px solid var(--ink);
       padding: 4px 8px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       text-align: center;
       box-shadow: 0 2px 0 var(--ink);
-      line-height: 1.25;
     }
-
     .qr-caption {
       margin: 0;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--ink);
       text-align: center;
-      letter-spacing: 0.3px;
     }
 
-    .back-footer {
+    /* Письмо внутри разворота */
+    .letter-head {
       position: relative;
-      z-index: 2;
+      z-index: 3;
+      margin: 4mm 0 0;
+      font-family: var(--font-pixel);
+      font-size: 24px;
+      font-weight: 700;
+      color: #c92a2a;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .letter-text {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      flex: 1;
+      margin: 5mm 0 3mm;
+      font-family: var(--font-hand);
+      font-size: 26px;
+      line-height: 9.6mm;
+      color: #212529;
+      white-space: pre-wrap;
+      overflow: hidden;
+      padding: 0 3mm;
+    }
+    .letter-sign {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      text-align: right;
+      font-family: var(--font-hand);
+      font-size: 32px;
+      color: #c92a49;
+      padding-right: 4mm;
+    }
+
+    /* Штамп */
+    .stamp {
+      border: 3px solid var(--t-accent2);
+      color: var(--t-accent2);
+      padding: 4px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      transform: rotate(-5deg);
+      background: rgba(255, 255, 255, 0.85);
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+    .stamp small {
+      display: block;
+      font-size: 10.5px;
+      color: var(--ink);
+    }
+
+    .back-bottom-bar {
+      position: relative;
+      z-index: 3;
       width: 100%;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 6px;
-      padding: 0 1mm 1mm;
+      gap: 8px;
+      padding: 0 3mm;
     }
-
-    .back-url {
-      font-size: 11px;
-      color: #5c4b3d;
-      word-break: break-all;
+    .back-url-box {
+      font-size: 13px;
+      color: var(--t-paper-muted);
       line-height: 1.3;
     }
-
-    .back-url strong {
+    .back-url-box strong {
       display: block;
-      font-size: 10px;
-      color: #8b7462;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-
-    .stamp {
-      border: 2.5px solid var(--pink);
-      color: var(--pink);
-      padding: 3px 7px;
       font-size: 11px;
-      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #8b7462;
+    }
+
+    /* Задняя обложка книжки */
+    .backcover-center {
+      position: relative;
+      z-index: 3;
       text-align: center;
-      transform: rotate(-5deg);
-      background: rgba(255, 255, 255, 0.75);
-      white-space: nowrap;
-      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6mm;
+      margin: auto 0;
     }
-    .stamp span {
-      display: block;
-      font-size: 9px;
-      color: var(--ink);
-    }
-
-    /* ================= ПЕЧАТЬ (A6, 2 страницы, чисто и без панелей) ================= */
-    @page {
-      size: 105mm 148mm;
+    .backcover-title {
+      font-family: var(--font-hand);
+      font-size: 38px;
+      line-height: 1.1;
+      color: var(--t-title);
       margin: 0;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+    }
+    .backcover-note {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--t-text);
+      max-width: 96mm;
+      margin: 0;
+      opacity: 0.94;
+    }
+    .stats-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .mini-badge {
+      background: rgba(255, 249, 230, 0.14);
+      border: 2px solid var(--t-frame);
+      color: var(--t-text);
+      padding: 4px 10px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
     }
 
+    /* Дополнительные пользовательские стикеры-заметки */
+    .extra-note {
+      position: relative;
+      z-index: 6;
+      background: #fff3bf;
+      border: 2.5px solid var(--ink);
+      box-shadow: 3px 3px 0 rgba(28, 24, 32, 0.35);
+      padding: 5px 10px;
+      font-size: 14px;
+      color: var(--ink);
+      max-width: 92%;
+      text-align: center;
+    }
+    .extra-note .del-note {
+      margin-left: 8px;
+      border: none;
+      background: #ff4d6d;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 1px 5px;
+    }
+
+    /* Минималистичная тема */
+    .theme-cream .panel-cover {
+      background: #fffdf7;
+      color: #1c1820;
+    }
+    .theme-cream .cover-title {
+      color: #1c1820;
+      text-shadow: 0 3px 0 #ffd43b;
+    }
+    .theme-cream .cover-subtitle,
+    .theme-cream .backcover-note,
+    .theme-cream .cover-footer {
+      color: #3a322d;
+      text-shadow: none;
+    }
+    .theme-cream .cover-footer {
+      background: #fff9e6;
+      border-color: #1c1820;
+    }
+    .theme-cream .backcover-title {
+      color: #c92a49;
+      text-shadow: none;
+    }
+    .theme-cream .mini-badge {
+      background: #fff9e6;
+      color: #1c1820;
+      border-color: #1c1820;
+    }
+    .theme-cream .frame-cover {
+      border-color: #1c1820;
+    }
+    .theme-cream .frame-cover::before {
+      border-color: rgba(28, 24, 32, 0.28);
+    }
+
+    /* ================= ПЕЧАТЬ ================= */
     @media print {
       html, body {
         background: #fff !important;
         margin: 0 !important;
         padding: 0 !important;
       }
-      .toolbar,
-      .card-slot-label {
+      .studio-bar,
+      .print-tip,
+      .sheet-label-row,
+      .del-note {
         display: none !important;
       }
-      .cards-stage {
+      .sheets-stage {
         margin: 0 !important;
         padding: 0 !important;
         gap: 0 !important;
-        display: block !important;
         max-width: none !important;
+        display: block !important;
       }
-      .card-slot {
+      .sheet-wrapper {
         display: block !important;
         margin: 0 !important;
         padding: 0 !important;
         page-break-after: always;
         break-after: page;
       }
-      .card-slot:last-child {
+      .sheet-wrapper:last-child {
         page-break-after: auto;
         break-after: auto;
       }
-      .postcard {
+      .sheet-frame {
+        width: auto !important;
+        height: auto !important;
         border: none !important;
         box-shadow: none !important;
-        width: 105mm !important;
-        height: 148mm !important;
         margin: 0 !important;
+      }
+      .sheet {
+        transform: none !important;
+        margin: 0 !important;
+      }
+      [contenteditable="true"]:hover,
+      [contenteditable="true"]:focus {
+        box-shadow: none !important;
       }
     }
   </style>
 </head>
-<body>
-  <!-- Панель настройки (не попадает на печать!) -->
-  <section class="toolbar" aria-label="Настройки открытки">
-    <div class="toolbar-head">
+<body class="theme-night">
+  <!-- ================= ПАНЕЛЬ НАСТРОЕК (скрывается при печати) ================= -->
+  <section class="studio-bar" aria-label="Настройки открытки">
+    <div class="bar-head">
       <div>
-        <h1 class="toolbar-title">🎄 Новогодняя открытка с QR-кодом (формат A6 · 105×148 мм)</h1>
-        <p class="toolbar-sub">Вставь ссылку на сайт (или загрузи готовый PNG QR-кода) и жми «Распечатать / PDF» — в настройках печати включи «Фоновая графика».</p>
+        <h1 class="bar-title">🎄 Студия новогодних открыток с QR-кодом (для принтера A4)</h1>
+        <p class="bar-sub">Любой текст можно править прямо на открытке (просто кликни) или в редакторе ниже. Все стороны заполнены!</p>
       </div>
-      <button type="button" class="btn btn-yellow" id="print-btn">🖨 Распечатать / PDF</button>
-    </div>
-
-    <div class="toolbar-grid">
-      <div class="field">
-        <label for="in-url">Ссылка на ваш сайт</label>
-        <input id="in-url" type="url" placeholder="https://username.github.io/site/" />
-      </div>
-      <div class="field">
-        <label for="in-ribbon">Лента сверху</label>
-        <input id="in-ribbon" type="text" value="С НОВЫМ 2027 ГОДОМ!" />
-      </div>
-      <div class="field">
-        <label for="in-greeting">Заголовок на обороте</label>
-        <input id="in-greeting" type="text" value="Для Оли от Дениса ♥" />
-      </div>
-      <div class="field">
-        <label for="in-stamp">Дата на штампе</label>
-        <input id="in-stamp" type="text" value="31.12.2026" />
+      <div class="top-actions">
+        <button type="button" class="btn btn-pink" id="add-note-btn">＋ Свой текст</button>
+        <button type="button" class="btn btn-purple" id="download-png-btn">⬇ Скачать PNG</button>
+        <button type="button" class="btn btn-yellow" id="print-btn">🖨 Печать / PDF (A4)</button>
       </div>
     </div>
 
-    <div class="toolbar-actions">
-      <button type="button" class="btn btn-pink" id="gen-qr-btn">✨ Сделать QR по ссылке</button>
+    <!-- Выбор формата -->
+    <div class="section-row">
+      <span class="row-label">Формат:</span>
+      <button type="button" class="chip-btn active" data-layout="booklet">📖 Книжка A4 → A5 (4 стороны)</button>
+      <button type="button" class="chip-btn" data-layout="fold_a6">💌 Сгиб пополам A4 (2×A5)</button>
+      <button type="button" class="chip-btn" data-layout="poster">🖼 Постер-лист A4 (1 стр.)</button>
+      <button type="button" class="chip-btn" data-layout="minimal">✨ Минимализм A4 (1 стр.)</button>
+    </div>
+
+    <!-- Выбор темы -->
+    <div class="section-row">
+      <span class="row-label">Тема:</span>
+      <button type="button" class="chip-btn active" data-theme="night">
+        <span class="theme-swatch" style="background:linear-gradient(135deg,#0b1330,#ffd43b);"></span>Зимняя ночь
+      </button>
+      <button type="button" class="chip-btn" data-theme="emerald">
+        <span class="theme-swatch" style="background:linear-gradient(135deg,#0f3328,#ffd43b);"></span>Ёлочный изумруд
+      </button>
+      <button type="button" class="chip-btn" data-theme="ruby">
+        <span class="theme-swatch" style="background:linear-gradient(135deg,#6b1026,#ffd43b);"></span>Рубиновый подарок
+      </button>
+      <button type="button" class="chip-btn" data-theme="cream">
+        <span class="theme-swatch" style="background:linear-gradient(135deg,#fffaf0,#ff4d6d);"></span>Уютный крем (эконом)
+      </button>
+    </div>
+
+    <!-- QR-код -->
+    <div class="section-row">
+      <span class="row-label">QR-код:</span>
+      <input id="in-url" type="url" placeholder="Вставь ссылку на сайт (https://...github.io/...)"
+             style="flex:1; min-width:210px; font-family:var(--font-pixel); font-size:13px; padding:7px 10px; border:2.5px solid var(--ink); background:#fff;" />
+      <button type="button" class="btn btn-pink" id="gen-qr-btn">✨ Сделать QR</button>
       <label class="btn btn-file">
-        📁 Загрузить PNG QR
+        📁 Загрузить PNG
         <input type="file" id="in-qr-file" accept="image/*" />
       </label>
-      <label class="toggle-label">
-        <input type="checkbox" id="in-friends" checked />
-        Показать Чебурашку, Джунгарика и Снеговика
-      </label>
-      <span class="qr-status" id="qr-status">Пока показан макет рамки QR</span>
+      <span class="status-pill" id="qr-status">Макет QR (вставь ссылку)</span>
+    </div>
+
+    <!-- Быстрый редактор текстов -->
+    <details class="editor-details">
+      <summary>✏️ Редактировать тексты открытки (нажми, чтобы раскрыть) — или кликай прямо по тексту на превью</summary>
+      <div class="editor-grid">
+        <div class="field">
+          <label for="f-ribbon">Лента сверху</label>
+          <input id="f-ribbon" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-subtitle">Подзаголовок</label>
+          <input id="f-subtitle" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-her">Имя 1</label>
+          <input id="f-her" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-him">Имя 2</label>
+          <input id="f-him" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-frontFooter">Подпись внизу обложки</label>
+          <input id="f-frontFooter" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-qrTitle">Заголовок над QR</label>
+          <input id="f-qrTitle" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-qrCaption">Подпись под QR</label>
+          <input id="f-qrCaption" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-stampDate">Дата штампа</label>
+          <input id="f-stampDate" type="text" />
+        </div>
+        <div class="field wide">
+          <label for="f-letterText">Текст письма / поздравления</label>
+          <textarea id="f-letterText"></textarea>
+        </div>
+        <div class="field">
+          <label for="f-letterSign">Подпись письма</label>
+          <input id="f-letterSign" type="text" />
+        </div>
+        <div class="field">
+          <label for="f-backNote">Текст на задней обложке</label>
+          <textarea id="f-backNote"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" class="btn" id="load-game-letter-btn">📜 Подставить письмо из игры</button>
+        <button type="button" class="btn" id="reset-text-btn">↺ Сбросить тексты</button>
+      </div>
+    </details>
+
+    <!-- Переключатели деталей -->
+    <div class="toggles-row">
+      <label><input type="checkbox" id="t-guides" checked /> Линия сгиба и метки</label>
+      <label><input type="checkbox" id="t-friends" checked /> Друзья из игры (Чебурашка, Джунгарик, Снеговик)</label>
+      <label><input type="checkbox" id="t-lines" checked /> Линии в письме</label>
+      <span style="margin-left:auto; font-size:12px; color:#6b5c50;">В окне печати обязательно включи <b>«Фоновая графика»</b> и поля <b>«Нет»</b>.</span>
     </div>
   </section>
 
-  <!-- Две стороны открытки -->
-  <main class="cards-stage">
-    <!-- ЛИЦЕВАЯ СТОРОНА -->
-    <div class="card-slot">
-      <span class="card-slot-label">Лицевая сторона</span>
-      <article class="postcard postcard-front">
-        <canvas id="front-stars-canvas" width="420" height="592"></canvas>
-        <div class="front-frame"></div>
-        <span class="corner-dot c-tl"></span>
-        <span class="corner-dot c-tr"></span>
-        <span class="corner-dot c-bl"></span>
-        <span class="corner-dot c-br"></span>
+  <div class="print-tip" id="print-tip"></div>
 
-        <header class="front-header">
-          <div class="year-ribbon" id="out-ribbon">С НОВЫМ 2027 ГОДОМ!</div>
-          <h2 class="front-title">
-            <span id="out-her">ОЛЯ</span>
-            <span class="title-heart">♥</span>
-            <span id="out-him">ДЕНИС</span>
-          </h2>
-          <p class="front-subtitle" id="out-subtitle">пиксельный год 2026</p>
-        </header>
+  <!-- Предпросмотр листов A4 -->
+  <main class="sheets-stage" id="sheets-stage"></main>
 
-        <div class="scene-box">
-          <canvas id="front-scene-canvas" width="320" height="216"></canvas>
-        </div>
-
-        <footer class="front-footer">
-          <p class="front-footer-text" id="out-front-footer">для любимой жены · от Дениса ♥</p>
-        </footer>
-      </article>
-    </div>
-
-    <!-- ОБОРОТНАЯ СТОРОНА С QR -->
-    <div class="card-slot">
-      <span class="card-slot-label">Оборотная сторона (QR-код)</span>
-      <article class="postcard postcard-back">
-        <div class="back-frame"></div>
-        <span class="back-corner bc-tl">♥</span>
-        <span class="back-corner bc-tr">♥</span>
-        <span class="back-corner bc-bl">♥</span>
-        <span class="back-corner bc-br">♥</span>
-
-        <header class="back-head">
-          <h2 class="back-greeting" id="out-greeting">Для Оли от Дениса ♥</h2>
-          <p class="back-lead">
-            Наведи камеру телефона — под ёлкой тебя ждёт<br />
-            наша маленькая игра про весь 2026 год!
-          </p>
-        </header>
-
-        <div class="qr-polaroid">
-          <span class="qr-tape"></span>
-          <div class="qr-square" id="qr-square">
-            <div class="qr-placeholder" id="qr-placeholder">
-              <canvas id="qr-fake-canvas" width="29" height="29"></canvas>
-              <div class="qr-placeholder-tag">ВСТАВЬ ССЫЛКУ<br />ДЛЯ QR-КОДА</div>
-            </div>
-            <img id="qr-img" alt="QR-код для открытия подарка" style="display:none;" />
-          </div>
-          <p class="qr-caption">сканируй и нажми на подарок ✨</p>
-        </div>
-
-        <footer class="back-footer">
-          <div class="back-url">
-            <strong>секретный подарок</strong>
-            <span id="out-url-label">12 глав · 42 воспоминания</span>
-          </div>
-          <div class="stamp">
-            <b id="out-stamp">31.12.2026</b>
-            <span>СПЕЦВЫПУСК ♥</span>
-          </div>
-        </footer>
-      </article>
-    </div>
-  </main>
-
-  <!-- Подключаем реальные данные и спрайты из игры (сам сайт не меняется!) -->
   <script src="js/data.js"></script>
   <script src="js/sprites.js"></script>
   <script>
@@ -717,7 +1016,8 @@
         himName: "Денис",
         year: 2026,
         nextYear: 2027,
-        months: []
+        months: [],
+        letter: { heading: "", paragraphs: [], signature: "" }
       };
 
       const totalMem = (cfg.months || []).reduce(
@@ -727,278 +1027,1142 @@
       const memWord = window.pluralRu
         ? window.pluralRu(totalMem, "воспоминание", "воспоминания", "воспоминаний")
         : "воспоминаний";
+      const statsText = `${(cfg.months || []).length || 12} глав · ${totalMem || 41} ${memWord}`;
 
-      document.getElementById("out-her").textContent = (cfg.herName || "Оля").toUpperCase();
-      document.getElementById("out-him").textContent = (cfg.himName || "Денис").toUpperCase();
-      document.getElementById("out-subtitle").textContent = `пиксельный год ${cfg.year || 2026}`;
-      document.getElementById("out-front-footer").textContent =
-        `для любимой жены · от ${cfg.himNameGenitive || cfg.himName || "Дениса"} ♥`;
-      document.getElementById("out-url-label").textContent =
-        `${(cfg.months || []).length || 12} глав · ${totalMem || 42} ${memWord}`;
+      const THEMES = {
+        night: {
+          bg1: "#0b1330", bg2: "#172758", bg3: "#2a437e",
+          accent: "#ffd43b", accent2: "#ff4d6d", accentDark: "#9c4a12",
+          title: "#ffd43b", text: "#fff9e6", frame: "#ffd43b",
+          paper: "#fff9e6", paperInk: "#1c1820", paperMuted: "#5c4b3d",
+          line: "rgba(130, 160, 200, 0.30)", pillBg: "#ff4d6d", pillFg: "#ffffff",
+          footerBg: "rgba(11, 18, 48, 0.72)", dash: "rgba(224, 49, 49, 0.48)",
+          snow1: "#b8cde8", snow2: "#d8e7fa", snow3: "#f4f8ff",
+          shadow: "rgba(28, 24, 32, 0.32)", light: false, starsColor: "#ffe066"
+        },
+        emerald: {
+          bg1: "#0c2b21", bg2: "#154738", bg3: "#22654f",
+          accent: "#ffd43b", accent2: "#ff5c7a", accentDark: "#7d4b10",
+          title: "#ffd43b", text: "#fff8e7", frame: "#ffd43b",
+          paper: "#fffaf0", paperInk: "#1a2421", paperMuted: "#465952",
+          line: "rgba(86, 148, 122, 0.25)", pillBg: "#d6334c", pillFg: "#ffffff",
+          footerBg: "rgba(12, 43, 33, 0.76)", dash: "rgba(214, 51, 76, 0.46)",
+          snow1: "#c2dfd7", snow2: "#dfefea", snow3: "#f6fcf9",
+          shadow: "rgba(18, 36, 28, 0.30)", light: false, starsColor: "#ffe066"
+        },
+        ruby: {
+          bg1: "#4d0d1d", bg2: "#7d1730", bg3: "#ad2643",
+          accent: "#ffd43b", accent2: "#ff8fab", accentDark: "#783a08",
+          title: "#ffe066", text: "#fff8eb", frame: "#ffd43b",
+          paper: "#fff8ed", paperInk: "#26161c", paperMuted: "#6c4852",
+          line: "rgba(185, 118, 134, 0.26)", pillBg: "#ffd43b", pillFg: "#1c1820",
+          footerBg: "rgba(77, 13, 29, 0.72)", dash: "rgba(173, 38, 67, 0.46)",
+          snow1: "#efd5dc", snow2: "#f8e8ec", snow3: "#fff7f9",
+          shadow: "rgba(60, 14, 24, 0.28)", light: false, starsColor: "#fff3b0"
+        },
+        cream: {
+          bg1: "#fffdf7", bg2: "#fffdf7", bg3: "#fffaf0",
+          accent: "#ff4d6d", accent2: "#e03131", accentDark: "#ffd43b",
+          title: "#1c1820", text: "#3a322d", frame: "#1c1820",
+          paper: "#ffffff", paperInk: "#1c1820", paperMuted: "#5c4b3d",
+          line: "rgba(28, 24, 32, 0.14)", pillBg: "#ffd43b", pillFg: "#1c1820",
+          footerBg: "#fff9e6", dash: "rgba(28, 24, 32, 0.32)",
+          snow1: "#dde5f0", snow2: "#ecf1f8", snow3: "#f7f9fc",
+          shadow: "rgba(28, 24, 32, 0.16)", light: true, starsColor: "#ff4d6d"
+        }
+      };
 
-      // 1. Звёздное небо со снежинками на лицевой стороне
-      function drawFrontStars() {
-        const c = document.getElementById("front-stars-canvas");
+      const defaultTexts = {
+        ribbon: `С НОВЫМ ${cfg.nextYear || 2027} ГОДОМ!`,
+        her: (cfg.herName || "Оля").toUpperCase(),
+        him: (cfg.himName || "Денис").toUpperCase(),
+        subtitle: `пиксельный год ${cfg.year || 2026}`,
+        frontFooter: `для любимой жены · от ${cfg.himNameGenitive || cfg.himName || "Дениса"} ♥`,
+        letterTitle: `Любимая ${cfg.herName || "Оля"}!`,
+        letterText:
+          `Спасибо тебе за каждый день нашего ${cfg.year || 2026} года!\n\n` +
+          `Пусть в новом году у нас будет ещё больше тёплых вечеров, путешествий, смеха и поводов обниматься.\n\n` +
+          `На странице справа тебя ждёт твой секретный новогодний подарок — наведи камеру телефона и нажми на коробочку ♥`,
+        letterSign: `Твой ${cfg.himName || "Денис"} ♥`,
+        qrTitle: `Открой свой подарок!`,
+        qrLead: `Наведи камеру телефона на QR-код —\nпод ёлкой тебя ждёт наша маленькая игра про ${cfg.year || 2026} год.`,
+        qrCaption: `сканируй и нажми на подарок ✨`,
+        urlLabel: statsText,
+        backTitle: `${cfg.herName || "Оля"} ♥ ${cfg.himName || "Денис"}`,
+        backNote: `Пусть этот маленький пиксельный мир всегда напоминает тебе, как много у нас классных воспоминаний и как сильно я тебя люблю.`,
+        stampDate: `31.12.${cfg.year || 2026}`,
+        stampSub: `СПЕЦВЫПУСК ♥`
+      };
+
+      const state = {
+        layout: "booklet", // booklet | fold_a6 | poster | minimal
+        theme: "night",
+        showGuides: true,
+        showFriends: true,
+        showLines: true,
+        qrDataUrl: null,
+        qrRawUrl: "",
+        texts: { ...defaultTexts },
+        extraNotes: []
+      };
+
+      function applyThemeCss(name) {
+        const th = THEMES[name] || THEMES.night;
+        const r = document.documentElement.style;
+        r.setProperty("--t-bg1", th.bg1);
+        r.setProperty("--t-bg2", th.bg2);
+        r.setProperty("--t-bg3", th.bg3);
+        r.setProperty("--t-accent", th.accent);
+        r.setProperty("--t-accent2", th.accent2);
+        r.setProperty("--t-accent-dark", th.accentDark);
+        r.setProperty("--t-title", th.title);
+        r.setProperty("--t-text", th.text);
+        r.setProperty("--t-frame", th.frame);
+        r.setProperty("--t-paper", th.paper);
+        r.setProperty("--t-paper-ink", th.paperInk);
+        r.setProperty("--t-paper-muted", th.paperMuted);
+        r.setProperty("--t-line", th.line);
+        r.setProperty("--t-pill-bg", th.pillBg);
+        r.setProperty("--t-pill-fg", th.pillFg);
+        r.setProperty("--t-footer-bg", th.footerBg);
+        r.setProperty("--t-dash", th.dash);
+        r.setProperty("--t-snow1", th.snow1);
+        r.setProperty("--t-snow2", th.snow2);
+        r.setProperty("--t-snow3", th.snow3);
+        r.setProperty("--t-shadow", th.shadow);
+        document.body.className = `theme-${name}`;
+      }
+
+      function setPageOrientation(isLandscape) {
+        document.getElementById("dynamic-page-style").textContent = isLandscape
+          ? "@page { size: 297mm 210mm; margin: 0; }"
+          : "@page { size: 210mm 297mm; margin: 0; }";
+      }
+
+      function esc(s) {
+        return String(s || "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+      }
+
+      function drawStarsOnCanvas(c, th, seedBase = 20261231) {
         const g = c.getContext("2d");
         g.clearRect(0, 0, c.width, c.height);
-
-        let seed = 20261231;
+        let seed = seedBase;
         const rand = () => {
           seed = (seed * 1664525 + 1013904223) >>> 0;
           return seed / 4294967296;
         };
-
-        for (let i = 0; i < 85; i++) {
+        const count = th.light ? 26 : 82;
+        for (let i = 0; i < count; i++) {
           const x = Math.floor(rand() * c.width);
-          const y = Math.floor(rand() * (c.height * 0.72));
-          const gold = i % 5 === 0;
+          const y = Math.floor(rand() * (c.height * 0.78));
           const sz = i % 7 === 0 ? 4 : (i % 3 === 0 ? 3 : 2);
-          g.fillStyle = gold
-            ? "rgba(255, 224, 102, 0.9)"
-            : "rgba(255, 249, 230, 0.72)";
+          if (th.light) {
+            g.fillStyle = i % 3 === 0 ? "rgba(255, 77, 109, 0.25)" : "rgba(255, 212, 59, 0.45)";
+          } else {
+            g.fillStyle = i % 5 === 0 ? "rgba(255, 224, 102, 0.9)" : "rgba(255, 249, 230, 0.7)";
+          }
           g.fillRect(x, y, sz, sz);
         }
-
-        // Пара 4-лучевых пиксельных звёзд
-        [[62, 68], [352, 82], [96, 178], [332, 198], [46, 252]].forEach(([sx, sy]) => {
-          g.fillStyle = "#ffe066";
-          g.fillRect(sx - 1, sy - 6, 3, 13);
-          g.fillRect(sx - 6, sy - 1, 13, 3);
-          g.fillStyle = "#ffffff";
-          g.fillRect(sx - 1, sy - 1, 3, 3);
-        });
-
-        // Мягкие крупные снежинки ближе к низу
-        for (let i = 0; i < 36; i++) {
-          const x = Math.floor(rand() * c.width);
-          const y = Math.floor(240 + rand() * 320);
-          g.fillStyle = "rgba(255,255,255,0.45)";
-          g.fillRect(x, y, 3, 3);
+        if (!th.light) {
+          [[52, 62], [c.width - 58, 72], [74, 168], [c.width - 78, 178]].forEach(([sx, sy]) => {
+            g.fillStyle = th.starsColor;
+            g.fillRect(sx - 1, sy - 6, 3, 13);
+            g.fillRect(sx - 6, sy - 1, 13, 3);
+            g.fillStyle = "#fff";
+            g.fillRect(sx - 1, sy - 1, 3, 3);
+          });
+          for (let i = 0; i < 30; i++) {
+            const x = Math.floor(rand() * c.width);
+            const y = Math.floor(c.height * 0.4 + rand() * c.height * 0.45);
+            g.fillStyle = "rgba(255,255,255,0.4)";
+            g.fillRect(x, y, 3, 3);
+          }
         }
       }
 
-      // 2. Пиксельная новогодняя сценка из НАСТОЯЩИХ спрайтов игры!
-      function drawFrontScene(showFriends) {
-        const c = document.getElementById("front-scene-canvas");
+      function drawPixelScene(c, th, showFriends, compact = false) {
         const g = c.getContext("2d");
+        const W = c.width, H = c.height;
         g.imageSmoothingEnabled = false;
-        g.clearRect(0, 0, c.width, c.height);
+        g.clearRect(0, 0, W, H);
 
-        const sp = window.PixelSprites;
-
-        // Сугробы и зимняя полянка (пиксельными слоями)
-        g.fillStyle = "#b8cbe8";
-        g.fillRect(0, 146, 320, 70);
-        for (let x = 0; x < 320; x += 4) {
-          const h1 = Math.round(Math.sin(x * 0.03) * 8 + Math.cos(x * 0.07) * 4);
-          g.fillStyle = "#d9e6fa";
-          g.fillRect(x, 142 + h1, 4, 80);
-          const h2 = Math.round(Math.cos(x * 0.025 + 1.2) * 6);
-          g.fillStyle = "#f2f7ff";
-          g.fillRect(x, 158 + h2, 4, 65);
+        // Снежные холмы
+        g.fillStyle = th.snow1;
+        g.fillRect(0, H - 70, W, 70);
+        for (let x = 0; x < W; x += 4) {
+          const h1 = Math.round(Math.sin(x * 0.028) * 7 + Math.cos(x * 0.065) * 4);
+          g.fillStyle = th.snow2;
+          g.fillRect(x, H - 72 + h1, 4, 80);
+          const h2 = Math.round(Math.cos(x * 0.024 + 1.2) * 5);
+          g.fillStyle = th.snow3;
+          g.fillRect(x, H - 56 + h2, 4, 64);
         }
 
+        const sp = window.PixelSprites;
         if (!sp) return;
 
         const drawShadow = (cx, cy, rx, ry) => {
-          g.fillStyle = "rgba(38, 62, 108, 0.28)";
+          g.fillStyle = th.light ? "rgba(28, 24, 32, 0.12)" : "rgba(38, 62, 108, 0.28)";
           g.beginPath();
           g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
           g.fill();
         };
 
-        // Тёплое свечение вокруг ёлки
-        const glow = g.createRadialGradient(160, 112, 8, 160, 112, 100);
-        glow.addColorStop(0, "rgba(255, 224, 102, 0.36)");
-        glow.addColorStop(1, "rgba(255, 224, 102, 0)");
-        g.fillStyle = glow;
-        g.fillRect(0, 0, 320, 216);
+        const mid = Math.round(W * 0.5);
 
-        // Зимний домик слева на заднем плане
-        if (sp.getHouseSprite) {
+        if (!th.light) {
+          const glow = g.createRadialGradient(mid, H - 106, 8, mid, H - 106, 98);
+          glow.addColorStop(0, "rgba(255, 224, 102, 0.34)");
+          glow.addColorStop(1, "rgba(255, 224, 102, 0)");
+          g.fillStyle = glow;
+          g.fillRect(0, 0, W, H);
+        }
+
+        if (!compact && sp.getHouseSprite) {
           const house = sp.getHouseSprite("winter");
           const hw = Math.round(house.width * 0.85);
           const hh = Math.round(house.height * 0.85);
-          drawShadow(14 + hw / 2, 158, hw * 0.48, 5);
-          g.drawImage(house, 14, 160 - hh, hw, hh);
+          drawShadow(14 + hw / 2, H - 58, hw * 0.46, 5);
+          g.drawImage(house, 14, H - 56 - hh, hw, hh);
         }
 
-        // Фонарик справа на заднем плане
-        if (sp.getLampSprite) {
+        if (!compact && sp.getLampSprite) {
           const lamp = sp.getLampSprite();
-          const lg = g.createRadialGradient(254, 127, 2, 254, 127, 38);
-          lg.addColorStop(0, "rgba(255, 232, 130, 0.58)");
-          lg.addColorStop(1, "rgba(255, 232, 130, 0)");
-          g.fillStyle = lg;
-          g.fillRect(210, 82, 88, 88);
-          drawShadow(254, 158, 10, 3);
-          g.drawImage(lamp, 242, 158 - lamp.height);
+          const lx = W - 78;
+          if (!th.light) {
+            const lg = g.createRadialGradient(lx + 12, H - 89, 2, lx + 12, H - 89, 36);
+            lg.addColorStop(0, "rgba(255, 232, 130, 0.55)");
+            lg.addColorStop(1, "rgba(255, 232, 130, 0)");
+            g.fillStyle = lg;
+            g.fillRect(lx - 28, H - 129, 80, 80);
+          }
+          drawShadow(lx + 12, H - 58, 10, 3);
+          g.drawImage(lamp, lx, H - 58 - lamp.height);
         }
 
-        // Главная новогодняя ёлка по центру
         const tree = sp.getChristmasTreeSprite(0);
-        const tw = Math.round(tree.width * 1.28);
-        const th = Math.round(tree.height * 1.28);
-        drawShadow(160, 164, tw * 0.42, 6);
-        g.drawImage(tree, Math.round(160 - tw / 2), Math.round(166 - th), tw, th);
+        const ts = compact ? 1.05 : 1.3;
+        const tw = Math.round(tree.width * ts);
+        const thH = Math.round(tree.height * ts);
+        drawShadow(mid, H - 52, tw * 0.42, 6);
+        g.drawImage(tree, Math.round(mid - tw / 2), Math.round(H - 50 - thH), tw, thH);
 
-        // Подарочки под ёлкой
         if (sp.getMiniGiftSprite) {
-          const gs = 22;
-          g.drawImage(sp.getMiniGiftSprite(0), 116, 146, gs, gs);
-          g.drawImage(sp.getMiniGiftSprite(1), 182, 147, gs, gs);
-          g.drawImage(sp.getMiniGiftSprite(2), 149, 150, gs, gs);
+          const gs = compact ? 18 : 22;
+          g.drawImage(sp.getMiniGiftSprite(0), mid - 44, H - 70, gs, gs);
+          g.drawImage(sp.getMiniGiftSprite(1), mid + 22, H - 69, gs, gs);
+          g.drawImage(sp.getMiniGiftSprite(2), mid - 11, H - 66, gs, gs);
         }
 
-        // Оля и Денис на переднем плане (по центру, лицом друг к другу!)
         const him = sp.getCharacterSprite("him", "right", 0, false);
         const her = sp.getCharacterSprite("her", "left", 0, false);
-        const charScale = 1.05;
-        const himW = Math.round(him.width * charScale);
-        const himH = Math.round(him.height * charScale);
-        const herW = Math.round(her.width * charScale);
-        const herH = Math.round(her.height * charScale);
-        drawShadow(140, 204, 14, 4);
-        drawShadow(180, 204, 14, 4);
-        g.drawImage(him, Math.round(140 - himW / 2), Math.round(205 - himH), himW, himH);
-        g.drawImage(her, Math.round(180 - herW / 2), Math.round(205 - herH), herW, herH);
+        const cs = compact ? 0.92 : 1.08;
+        const himW = Math.round(him.width * cs), himH = Math.round(him.height * cs);
+        const herW = Math.round(her.width * cs), herH = Math.round(her.height * cs);
+        const fy = H - 11;
+        drawShadow(mid - 20, fy - 1, 13, 4);
+        drawShadow(mid + 20, fy - 1, 13, 4);
+        g.drawImage(him, Math.round(mid - 20 - himW / 2), Math.round(fy - himH), himW, himH);
+        g.drawImage(her, Math.round(mid + 20 - herW / 2), Math.round(fy - herH), herW, herH);
 
-        // Пиксельное сердечко над ними
         if (sp.getHeartSprite) {
-          const heart = sp.getHeartSprite("#ff4d6d", 2);
-          g.drawImage(heart, Math.round(160 - heart.width / 2), Math.round(205 - Math.max(himH, herH) - heart.height - 6));
+          const ht = sp.getHeartSprite("#ff4d6d", 2);
+          g.drawImage(ht, Math.round(mid - ht.width / 2), Math.round(fy - Math.max(himH, herH) - ht.height - 6));
         }
 
-        // Друзья из игры: Чебурашка, Джунгарик, Снеговик
-        if (showFriends) {
+        if (showFriends && !compact) {
           if (sp.getCheburashkaSprite) {
-            const cheb = sp.getCheburashkaSprite(0);
-            const cw = Math.round(cheb.width * 0.82);
-            const ch = Math.round(cheb.height * 0.82);
-            drawShadow(22 + cw / 2, 198, cw * 0.44, 4);
-            g.drawImage(cheb, 22, 199 - ch, cw, ch);
+            const ch = sp.getCheburashkaSprite(0);
+            const cw = Math.round(ch.width * 0.84), chH = Math.round(ch.height * 0.84);
+            drawShadow(20 + cw / 2, H - 18, cw * 0.44, 4);
+            g.drawImage(ch, 20, H - 17 - chH, cw, chH);
           }
           if (sp.getHamsterSprite) {
-            const ham = sp.getHamsterSprite(0);
-            const hw = Math.round(ham.width * 0.72);
-            const hh = Math.round(ham.height * 0.72);
-            drawShadow(90 + hw / 2, 201, hw * 0.42, 3);
-            g.drawImage(ham, 90, 202 - hh, hw, hh);
+            const hm = sp.getHamsterSprite(0);
+            const hw = Math.round(hm.width * 0.72), hh = Math.round(hm.height * 0.72);
+            drawShadow(mid - 74 + hw / 2, H - 14, hw * 0.42, 3);
+            g.drawImage(hm, mid - 74, H - 13 - hh, hw, hh);
           }
           if (sp.getSnowmanSprite) {
-            const snow = sp.getSnowmanSprite();
-            const sw = Math.round(snow.width * 1.1);
-            const sh = Math.round(snow.height * 1.1);
-            drawShadow(248 + sw / 2, 199, sw * 0.42, 4);
-            g.drawImage(snow, 248, 200 - sh, sw, sh);
+            const sn = sp.getSnowmanSprite();
+            const sw = Math.round(sn.width * 1.12), sh = Math.round(sn.height * 1.12);
+            drawShadow(W - 72 + sw / 2, H - 17, sw * 0.42, 4);
+            g.drawImage(sn, W - 72, H - 16 - sh, sw, sh);
           }
         }
       }
 
-      // 3. Декоративная матрица-заглушка QR (до ввода ссылки)
-      function drawFakeQr() {
-        const c = document.getElementById("qr-fake-canvas");
+      function drawFakeQr(c) {
         const g = c.getContext("2d");
         g.fillStyle = "#fff9e6";
         g.fillRect(0, 0, 29, 29);
-
-        const drawFinder = (ox, oy) => {
-          g.fillStyle = "#1c1820";
-          g.fillRect(ox, oy, 7, 7);
-          g.fillStyle = "#fff9e6";
-          g.fillRect(ox + 1, oy + 1, 5, 5);
-          g.fillStyle = "#1c1820";
-          g.fillRect(ox + 2, oy + 2, 3, 3);
+        const finder = (ox, oy) => {
+          g.fillStyle = "#1c1820"; g.fillRect(ox, oy, 7, 7);
+          g.fillStyle = "#fff9e6"; g.fillRect(ox + 1, oy + 1, 5, 5);
+          g.fillStyle = "#1c1820"; g.fillRect(ox + 2, oy + 2, 3, 3);
         };
-        drawFinder(1, 1);
-        drawFinder(21, 1);
-        drawFinder(1, 21);
-
-        let seed = 424242;
-        const rand = () => {
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          return seed / 4294967296;
-        };
+        finder(1, 1); finder(21, 1); finder(1, 21);
+        let seed = 7772026;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         g.fillStyle = "rgba(28, 24, 32, 0.28)";
         for (let y = 1; y < 28; y++) {
           for (let x = 1; x < 28; x++) {
             const inF = (x < 9 && y < 9) || (x > 19 && y < 9) || (x < 9 && y > 19);
-            if (inF) continue;
-            if (rand() > 0.52) g.fillRect(x, y, 1, 1);
+            if (!inF && rand() > 0.52) g.fillRect(x, y, 1, 1);
           }
         }
       }
 
-      // 4. Реальный QR по ссылке или загрузка своего PNG
-      const inUrl = document.getElementById("in-url");
-      const qrImg = document.getElementById("qr-img");
-      const qrPlaceholder = document.getElementById("qr-placeholder");
-      const qrStatus = document.getElementById("qr-status");
-      const urlLabel = document.getElementById("out-url-label");
-
-      function showQrImage(src, statusText) {
-        qrImg.src = src;
-        qrImg.style.display = "block";
-        qrPlaceholder.style.display = "none";
-        qrStatus.textContent = statusText;
+      function qrHtml(sizeClass = "") {
+        if (state.qrDataUrl) {
+          return `<div class="qr-box ${sizeClass}"><img src="${esc(state.qrDataUrl)}" alt="QR-код" /></div>`;
+        }
+        return `
+          <div class="qr-box ${sizeClass}">
+            <canvas class="qr-fake" width="29" height="29" style="width:100%;height:100%;image-rendering:pixelated;"></canvas>
+            <div class="qr-placeholder-tag">ВСТАВЬ ССЫЛКУ<br/>ДЛЯ QR-КОДА</div>
+          </div>`;
       }
 
-      function generateQrFromUrl() {
-        const raw = inUrl.value.trim();
+      function extraNotesHtml() {
+        return state.extraNotes.map((txt, idx) =>
+          `<div class="extra-note">
+             <span contenteditable="true" data-note-idx="${idx}">${esc(txt)}</span>
+             <button type="button" class="del-note" data-del-note="${idx}" title="Удалить">×</button>
+           </div>`
+        ).join("");
+      }
+
+      function coverPanelHtml(opts = {}) {
+        const t = state.texts;
+        return `
+          <section class="panel panel-cover">
+            <canvas class="stars-bg" width="420" height="592"></canvas>
+            <div class="frame-cover"></div>
+            <span class="corner-sq sq-tl"></span><span class="corner-sq sq-tr"></span>
+            <span class="corner-sq sq-bl"></span><span class="corner-sq sq-br"></span>
+            <div style="position:relative;z-index:3;text-align:center;margin-top:4mm;">
+              <div class="ribbon" contenteditable="true" data-field="ribbon">${esc(t.ribbon)}</div>
+              <h2 class="cover-title">
+                <span contenteditable="true" data-field="her">${esc(t.her)}</span>
+                <span class="cover-heart">♥</span>
+                <span contenteditable="true" data-field="him">${esc(t.him)}</span>
+              </h2>
+              <p class="cover-subtitle" contenteditable="true" data-field="subtitle">${esc(t.subtitle)}</p>
+            </div>
+            <canvas class="scene-canvas main-scene" width="320" height="216" style="width:${opts.sceneW || "126mm"};height:${opts.sceneH || "85mm"};"></canvas>
+            <div class="cover-footer" contenteditable="true" data-field="frontFooter">${esc(t.frontFooter)}</div>
+          </section>`;
+      }
+
+      function backCoverPanelHtml() {
+        const t = state.texts;
+        return `
+          <section class="panel panel-cover">
+            <canvas class="stars-bg" width="420" height="592"></canvas>
+            <div class="frame-cover"></div>
+            <span class="corner-sq sq-tl"></span><span class="corner-sq sq-tr"></span>
+            <span class="corner-sq sq-bl"></span><span class="corner-sq sq-br"></span>
+            <div class="backcover-center">
+              <canvas class="mini-mascot-canvas" width="160" height="60" style="width:64mm;height:24mm;image-rendering:pixelated;"></canvas>
+              <h2 class="backcover-title" contenteditable="true" data-field="backTitle">${esc(t.backTitle)}</h2>
+              <p class="backcover-note" contenteditable="true" data-field="backNote">${esc(t.backNote)}</p>
+              <div class="stats-badges">
+                <span class="mini-badge">🎄 ${cfg.year || 2026} → ${cfg.nextYear || 2027}</span>
+                <span class="mini-badge">${esc(statsText)}</span>
+                <span class="mini-badge">3 мини-игры · 6 секретов</span>
+              </div>
+              <div class="stamp" style="margin-top:3mm;">
+                <b contenteditable="true" data-field="stampDate">${esc(t.stampDate)}</b>
+                <small contenteditable="true" data-field="stampSub">${esc(t.stampSub)}</small>
+              </div>
+            </div>
+          </section>`;
+      }
+
+      function letterPanelHtml() {
+        const t = state.texts;
+        const cls = state.showLines ? "panel panel-lined" : "panel panel-paper";
+        return `
+          <section class="${cls}">
+            <div class="frame-paper"></div>
+            <span class="corner-ht ht-tl">♥</span><span class="corner-ht ht-tr">♥</span>
+            <span class="corner-ht ht-bl">♥</span><span class="corner-ht ht-br">♥</span>
+            <h3 class="letter-head" contenteditable="true" data-field="letterTitle">${esc(t.letterTitle)}</h3>
+            <div class="letter-text" contenteditable="true" data-field="letterText">${esc(t.letterText)}</div>
+            ${extraNotesHtml()}
+            <div class="letter-sign" contenteditable="true" data-field="letterSign">${esc(t.letterSign)}</div>
+          </section>`;
+      }
+
+      function qrPanelHtml(straight = false) {
+        const t = state.texts;
+        return `
+          <section class="panel panel-paper">
+            <div class="frame-paper"></div>
+            <span class="corner-ht ht-tl">♥</span><span class="corner-ht ht-tr">♥</span>
+            <span class="corner-ht ht-bl">♥</span><span class="corner-ht ht-br">♥</span>
+            <div style="position:relative;z-index:3;text-align:center;margin-top:4mm;">
+              <h3 style="margin:0;font-family:var(--font-hand);font-size:38px;color:var(--t-paper-ink);" contenteditable="true" data-field="qrTitle">${esc(t.qrTitle)}</h3>
+              <p style="margin:3mm 0 0;font-size:15px;line-height:1.45;color:var(--t-paper-muted);white-space:pre-line;max-width:110mm;" contenteditable="true" data-field="qrLead">${esc(t.qrLead)}</p>
+            </div>
+            <div class="qr-card ${straight ? "straight" : ""}">
+              <span class="qr-tape"></span>
+              ${qrHtml("")}
+              <p class="qr-caption" contenteditable="true" data-field="qrCaption">${esc(t.qrCaption)}</p>
+            </div>
+            <div class="back-bottom-bar">
+              <div class="back-url-box">
+                <strong>секретный подарок</strong>
+                <span contenteditable="true" data-field="urlLabel">${esc(t.urlLabel)}</span>
+              </div>
+              <div class="stamp">
+                <b contenteditable="true" data-field="stampDate">${esc(t.stampDate)}</b>
+                <small contenteditable="true" data-field="stampSub">${esc(t.stampSub)}</small>
+              </div>
+            </div>
+          </section>`;
+      }
+
+      function foldOverlayHtml(label = "ЛИНИЯ СГИБА") {
+        if (!state.showGuides) return "";
+        return `
+          <div class="fold-line-v"></div>
+          <div class="fold-tag">✂ ${label}</div>
+          <div class="fold-notch-top"></div>
+          <div class="fold-notch-bot"></div>`;
+      }
+
+      function buildSheets() {
+        const t = state.texts;
+        if (state.layout === "booklet") {
+          setPageOrientation(true);
+          document.getElementById("print-tip").innerHTML =
+            "<strong>Книжка A4 → A5 (2 листа, 4 стороны):</strong> печатай двусторонне, <b>альбомная ориентация</b>, переворот по <b>короткой стороне</b>, поля «Нет», включи «Фоновая графика». Затем согни пополам по линии!";
+          return [
+            {
+              label: "Лист 1 из 2 · Внешняя сторона (задник слева + обложка справа)",
+              landscape: true,
+              html: `<div class="sheet-halves">${backCoverPanelHtml()}${coverPanelHtml()}</div>${foldOverlayHtml("ЛИНИЯ СГИБА")}`
+            },
+            {
+              label: "Лист 2 из 2 · Внутренний разворот (письмо слева + QR справа)",
+              landscape: true,
+              html: `<div class="sheet-halves">${letterPanelHtml()}${qrPanelHtml(false)}</div>${foldOverlayHtml("ЛИНИЯ СГИБА")}`
+            }
+          ];
+        }
+
+        if (state.layout === "fold_a6") {
+          setPageOrientation(true);
+          document.getElementById("print-tip").innerHTML =
+            "<strong>Один лист A4 (сгиб пополам в A5):</strong> быстрая односторонняя печать! Обложка справа, QR-код и короткая записка слева — сложи пополам или разрежь.";
+          return [
+            {
+              label: "1 лист A4 (альбомный) · Сложи пополам как открытку",
+              landscape: true,
+              html: `<div class="sheet-halves">${qrPanelHtml(false)}${coverPanelHtml()}</div>${foldOverlayHtml("СГИБ / РЕЗ")}`
+            }
+          ];
+        }
+
+        if (state.layout === "poster") {
+          setPageOrientation(false);
+          document.getElementById("print-tip").innerHTML =
+            "<strong>Постер-приглашение A4 (1 вертикальный лист):</strong> можно вставить в рамку, повесить на видное место или свернуть ленточкой под ёлку!";
+          return [
+            {
+              label: "1 лист A4 (вертикальный) · Постер с QR",
+              landscape: false,
+              html: `
+                <section class="panel panel-cover" style="padding:13mm 12mm 11mm;justify-content:space-between;">
+                  <canvas class="stars-bg" width="520" height="736"></canvas>
+                  <div class="frame-cover"></div>
+                  <span class="corner-sq sq-tl"></span><span class="corner-sq sq-tr"></span>
+                  <span class="corner-sq sq-bl"></span><span class="corner-sq sq-br"></span>
+                  <div style="position:relative;z-index:3;text-align:center;">
+                    <div class="ribbon" style="font-size:20px;padding:6px 20px;" contenteditable="true" data-field="ribbon">${esc(t.ribbon)}</div>
+                    <h2 class="cover-title" style="font-size:64px;margin-top:6mm;">
+                      <span contenteditable="true" data-field="her">${esc(t.her)}</span>
+                      <span class="cover-heart">♥</span>
+                      <span contenteditable="true" data-field="him">${esc(t.him)}</span>
+                    </h2>
+                    <p class="cover-subtitle" style="font-size:22px;" contenteditable="true" data-field="subtitle">${esc(t.subtitle)}</p>
+                  </div>
+                  <canvas class="scene-canvas main-scene" width="320" height="216" style="width:166mm;height:112mm;"></canvas>
+                  <div style="position:relative;z-index:3;width:100%;display:grid;grid-template-columns:1fr auto;gap:9mm;align-items:center;background:var(--t-paper);color:var(--t-paper-ink);border:4px solid var(--ink);box-shadow:0 8px 0 rgba(0,0,0,0.35);padding:7mm 8mm;">
+                    <div>
+                      <h3 style="margin:0;font-family:var(--font-hand);font-size:34px;color:#c92a2a;" contenteditable="true" data-field="letterTitle">${esc(t.letterTitle)}</h3>
+                      <p style="margin:3mm 0 0;font-size:15.5px;line-height:1.45;white-space:pre-line;" contenteditable="true" data-field="qrLead">${esc(t.qrLead)}</p>
+                      <p style="margin:4mm 0 0;font-size:13.5px;color:var(--t-paper-muted);" contenteditable="true" data-field="frontFooter">${esc(t.frontFooter)}</p>
+                      ${extraNotesHtml()}
+                      <div style="margin-top:4mm;display:flex;align-items:center;gap:12px;">
+                        <span class="stamp"><b contenteditable="true" data-field="stampDate">${esc(t.stampDate)}</b><small contenteditable="true" data-field="stampSub">${esc(t.stampSub)}</small></span>
+                        <span style="font-size:12px;color:#6c5c50;" contenteditable="true" data-field="urlLabel">${esc(t.urlLabel)}</span>
+                      </div>
+                    </div>
+                    <div class="qr-card straight" style="padding:3.5mm 3.5mm 3mm;">
+                      ${qrHtml("sm")}
+                      <p class="qr-caption" style="font-size:12px;" contenteditable="true" data-field="qrCaption">${esc(t.qrCaption)}</p>
+                    </div>
+                  </div>
+                </section>`
+            }
+          ];
+        }
+
+        // Минимализм
+        setPageOrientation(false);
+        document.getElementById("print-tip").innerHTML =
+          "<strong>Минимализм A4 (1 вертикальный лист):</strong> чистая лаконичная открытка, минимум краски — идеально для любого домашнего принтера.";
+        return [
+          {
+            label: "1 лист A4 (вертикальный) · Минималистичная открытка",
+            landscape: false,
+            html: `
+              <section class="panel panel-paper" style="padding:20mm 16mm 16mm;justify-content:space-between;background-image:none;">
+                <div class="frame-paper"></div>
+                <span class="corner-ht ht-tl">♥</span><span class="corner-ht ht-tr">♥</span>
+                <span class="corner-ht ht-bl">♥</span><span class="corner-ht ht-br">♥</span>
+                <div style="position:relative;z-index:3;text-align:center;">
+                  <div style="font-size:15px;letter-spacing:3px;color:var(--t-paper-muted);text-transform:uppercase;" contenteditable="true" data-field="ribbon">${esc(t.ribbon)}</div>
+                  <h2 style="margin:6mm 0 0;font-size:58px;font-weight:700;color:var(--ink);line-height:1.08;">
+                    <span contenteditable="true" data-field="her">${esc(t.her)}</span>
+                    <span style="color:var(--t-accent2);padding:0 6px;">♥</span>
+                    <span contenteditable="true" data-field="him">${esc(t.him)}</span>
+                  </h2>
+                  <p style="margin:4mm 0 0;font-family:var(--font-hand);font-size:32px;color:var(--t-paper-muted);" contenteditable="true" data-field="subtitle">${esc(t.subtitle)}</p>
+                </div>
+                <div style="position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:7mm;">
+                  <div class="qr-card straight" style="padding:6mm 6mm 5mm;">
+                    ${qrHtml("lg")}
+                    <p class="qr-caption" style="font-size:16px;" contenteditable="true" data-field="qrCaption">${esc(t.qrCaption)}</p>
+                  </div>
+                  <canvas class="mini-mascot-canvas" width="160" height="60" style="width:74mm;height:28mm;image-rendering:pixelated;"></canvas>
+                  <p style="margin:0;text-align:center;font-size:16px;line-height:1.5;max-width:130mm;color:var(--t-paper-muted);white-space:pre-line;" contenteditable="true" data-field="qrLead">${esc(t.qrLead)}</p>
+                  ${extraNotesHtml()}
+                </div>
+                <div class="back-bottom-bar" style="padding:0 6mm;">
+                  <div class="back-url-box" style="font-size:14px;">
+                    <span contenteditable="true" data-field="frontFooter">${esc(t.frontFooter)}</span>
+                    <strong style="margin-top:2px;" contenteditable="true" data-field="urlLabel">${esc(t.urlLabel)}</strong>
+                  </div>
+                  <div class="stamp"><b contenteditable="true" data-field="stampDate">${esc(t.stampDate)}</b><small contenteditable="true" data-field="stampSub">${esc(t.stampSub)}</small></div>
+                </div>
+              </section>`
+          }
+        ];
+      }
+
+      function drawMascotTrio(c) {
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, c.width, c.height);
+        const sp = window.PixelSprites;
+        if (!sp) return;
+        const him = sp.getCharacterSprite("him", "right", 0, false);
+        const her = sp.getCharacterSprite("her", "left", 0, false);
+        const ht = sp.getHeartSprite("#ff4d6d", 2);
+        g.drawImage(him, 52, 58 - him.height);
+        g.drawImage(her, 84, 58 - her.height);
+        g.drawImage(ht, 73, 58 - Math.max(him.height, her.height) - 14);
+        if (state.showFriends && sp.getBunnySprite && sp.getHamsterSprite) {
+          const b = sp.getBunnySprite(0);
+          g.drawImage(b, 14, 58 - b.height * 0.85, b.width * 0.85, b.height * 0.85);
+          const hm = sp.getHamsterSprite(0);
+          g.drawImage(hm, 120, 58 - hm.height * 0.72, hm.width * 0.72, hm.height * 0.72);
+        }
+      }
+
+      function scaleSheetsToFit() {
+        const maxW = Math.min(window.innerWidth - 40, 1080);
+        document.querySelectorAll(".sheet-frame").forEach((frame) => {
+          const sheet = frame.querySelector(".sheet");
+          if (!sheet) return;
+          const isLand = sheet.classList.contains("landscape");
+          const pxPerMm = 96 / 25.4;
+          const natW = (isLand ? 297 : 210) * pxPerMm;
+          const natH = (isLand ? 210 : 297) * pxPerMm;
+          const scale = Math.min(1, maxW / natW);
+          sheet.style.transform = `scale(${scale.toFixed(4)})`;
+          frame.style.width = `${Math.round(natW * scale)}px`;
+          frame.style.height = `${Math.round(natH * scale)}px`;
+        });
+      }
+
+      function syncInputsFromState() {
+        Object.keys(state.texts).forEach((k) => {
+          const el = document.getElementById(`f-${k}`);
+          if (el && el.value !== state.texts[k]) el.value = state.texts[k];
+        });
+      }
+
+      function renderSheets() {
+        applyThemeCss(state.theme);
+        const th = THEMES[state.theme] || THEMES.night;
+        const stage = document.getElementById("sheets-stage");
+        const sheets = buildSheets();
+
+        stage.innerHTML = sheets.map((s, idx) => `
+          <div class="sheet-wrapper">
+            <div class="sheet-label-row">
+              <span>${esc(s.label)}</span>
+              <button type="button" class="btn btn-purple" style="padding:4px 10px;font-size:11px;" data-dl-sheet="${idx}">⬇ Скачать этот лист PNG</button>
+            </div>
+            <div class="sheet-frame">
+              <div class="sheet ${s.landscape ? "landscape" : "portrait"}">${s.html}</div>
+            </div>
+          </div>
+        `).join("");
+
+        stage.querySelectorAll("canvas.stars-bg").forEach((c, i) => drawStarsOnCanvas(c, th, 20261231 + i * 97));
+        stage.querySelectorAll("canvas.main-scene").forEach((c) => drawPixelScene(c, th, state.showFriends, false));
+        stage.querySelectorAll("canvas.mini-mascot-canvas").forEach((c) => drawMascotTrio(c));
+        stage.querySelectorAll("canvas.qr-fake").forEach((c) => drawFakeQr(c));
+
+        // Правка текста прямо на открытке (contenteditable)
+        stage.querySelectorAll("[contenteditable][data-field]").forEach((el) => {
+          el.addEventListener("input", () => {
+            const key = el.getAttribute("data-field");
+            state.texts[key] = el.innerText;
+            const inp = document.getElementById(`f-${key}`);
+            if (inp) inp.value = state.texts[key];
+          });
+        });
+
+        stage.querySelectorAll("[contenteditable][data-note-idx]").forEach((el) => {
+          el.addEventListener("input", () => {
+            const idx = parseInt(el.getAttribute("data-note-idx"), 10);
+            if (!isNaN(idx)) state.extraNotes[idx] = el.innerText;
+          });
+        });
+
+        stage.querySelectorAll("[data-del-note]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-del-note"), 10);
+            state.extraNotes.splice(idx, 1);
+            renderSheets();
+          });
+        });
+
+        stage.querySelectorAll("[data-dl-sheet]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.getAttribute("data-dl-sheet"), 10);
+            exportSheetPng(idx);
+          });
+        });
+
+        scaleSheetsToFit();
+      }
+
+      /* ================= ЭКСПОРТ ЛИСТА В ЧЁТКИЙ PNG (~210 DPI A4) ================= */
+      function wrapText(ctx, text, maxW) {
+        const out = [];
+        String(text || "").split(/\r?\n/).forEach((para) => {
+          if (!para.trim()) { out.push(""); return; }
+          const words = para.split(/\s+/);
+          let line = "";
+          for (const w of words) {
+            const test = line ? `${line} ${w}` : w;
+            if (ctx.measureText(test).width > maxW && line) {
+              out.push(line);
+              line = w;
+            } else {
+              line = test;
+            }
+          }
+          if (line) out.push(line);
+        });
+        return out;
+      }
+
+      function drawCoverHalf(ctx, x, y, w, h, th) {
+        const t = state.texts;
+        const grad = ctx.createLinearGradient(x, y, x, y + h);
+        grad.addColorStop(0, th.bg1);
+        grad.addColorStop(0.55, th.bg2);
+        grad.addColorStop(1, th.bg3);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, w, h);
+
+        // Звёзды
+        const sc = document.createElement("canvas");
+        sc.width = 420; sc.height = 592;
+        drawStarsOnCanvas(sc, th, 20261231);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sc, x, y, w, h);
+
+        // Рамка
+        ctx.strokeStyle = th.frame; ctx.lineWidth = 10;
+        ctx.strokeRect(x + 44, y + 44, w - 88, h - 88);
+        ctx.strokeStyle = th.light ? "rgba(28,24,32,0.28)" : "rgba(255,249,230,0.45)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(x + 62, y + 62, w - 124, h - 124);
+
+        // Лента
+        ctx.font = "bold 40px 'EpilepsySans', monospace";
+        const rw = ctx.measureText(t.ribbon).width + 76;
+        ctx.fillStyle = th.pillBg;
+        ctx.fillRect(x + w / 2 - rw / 2, y + 135, rw, 74);
+        ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 7;
+        ctx.strokeRect(x + w / 2 - rw / 2, y + 135, rw, 74);
+        ctx.fillStyle = th.pillFg;
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(t.ribbon, x + w / 2, y + 173);
+
+        // Заголовок ОЛЯ ♥ ДЕНИС
+        ctx.font = "bold 110px 'EpilepsySans', monospace";
+        const titleStr = `${t.her} ♥ ${t.him}`;
+        if (!th.light) {
+          ctx.lineWidth = 14; ctx.strokeStyle = "#1c1820";
+          ctx.strokeText(titleStr, x + w / 2, y + 320);
+        }
+        ctx.fillStyle = th.title;
+        ctx.fillText(t.her, x + w / 2 - ctx.measureText(` ♥ ${t.him}`).width / 2, y + 320);
+        ctx.fillStyle = th.accent2;
+        ctx.fillText("♥", x + w / 2 + (ctx.measureText(t.her).width - ctx.measureText(t.him).width) / 2, y + 318);
+        ctx.fillStyle = th.title;
+        ctx.fillText(t.him, x + w / 2 + ctx.measureText(`${t.her} ♥ `).width / 2, y + 320);
+
+        ctx.font = "44px 'EpilepsySans', monospace";
+        ctx.fillStyle = th.text;
+        ctx.fillText(t.subtitle, x + w / 2, y + 412);
+
+        // Пиксельная сценка
+        const sceneC = document.createElement("canvas");
+        sceneC.width = 320; sceneC.height = 216;
+        drawPixelScene(sceneC, th, state.showFriends, false);
+        ctx.imageSmoothingEnabled = false;
+        const sw = w - 190, sh = Math.round(sw * (216 / 320));
+        ctx.drawImage(sceneC, x + (w - sw) / 2, y + h - sh - 210, sw, sh);
+
+        // Подпись снизу
+        ctx.font = "36px 'EpilepsySans', monospace";
+        const fw = ctx.measureText(t.frontFooter).width + 64;
+        ctx.fillStyle = th.footerBg;
+        ctx.fillRect(x + w / 2 - fw / 2, y + h - 165, fw, 66);
+        ctx.strokeStyle = th.frame; ctx.lineWidth = 5;
+        ctx.strokeRect(x + w / 2 - fw / 2, y + h - 165, fw, 66);
+        ctx.fillStyle = th.text;
+        ctx.fillText(t.frontFooter, x + w / 2, y + h - 131);
+      }
+
+      function drawBackCoverHalf(ctx, x, y, w, h, th) {
+        const t = state.texts;
+        const grad = ctx.createLinearGradient(x, y, x, y + h);
+        grad.addColorStop(0, th.bg1); grad.addColorStop(1, th.bg3);
+        ctx.fillStyle = grad; ctx.fillRect(x, y, w, h);
+
+        const sc = document.createElement("canvas");
+        sc.width = 420; sc.height = 592;
+        drawStarsOnCanvas(sc, th, 20261299);
+        ctx.drawImage(sc, x, y, w, h);
+
+        ctx.strokeStyle = th.frame; ctx.lineWidth = 10;
+        ctx.strokeRect(x + 44, y + 44, w - 88, h - 88);
+
+        const mc = document.createElement("canvas");
+        mc.width = 160; mc.height = 60;
+        drawMascotTrio(mc);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(mc, x + w / 2 - 260, y + 470, 520, 195);
+
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "92px 'SorbonneZirkular', cursive";
+        ctx.fillStyle = th.title;
+        ctx.fillText(t.backTitle, x + w / 2, y + 770);
+
+        ctx.font = "38px 'EpilepsySans', monospace";
+        ctx.fillStyle = th.text;
+        wrapText(ctx, t.backNote, w - 260).forEach((ln, i) => {
+          ctx.fillText(ln, x + w / 2, y + 890 + i * 54);
+        });
+
+        ctx.font = "bold 32px 'EpilepsySans', monospace";
+        ctx.fillStyle = th.accent;
+        ctx.fillText(`🎄 ${cfg.year || 2026} → ${cfg.nextYear || 2027}  ·  ${statsText}`, x + w / 2, y + 1150);
+
+        ctx.save();
+        ctx.translate(x + w / 2, y + 1310);
+        ctx.rotate(-0.08);
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.fillRect(-130, -48, 260, 96);
+        ctx.strokeStyle = th.accent2; ctx.lineWidth = 7;
+        ctx.strokeRect(-130, -48, 260, 96);
+        ctx.fillStyle = th.accent2; ctx.font = "bold 34px 'EpilepsySans', monospace";
+        ctx.fillText(t.stampDate, 0, -12);
+        ctx.fillStyle = "#1c1820"; ctx.font = "bold 24px 'EpilepsySans', monospace";
+        ctx.fillText(t.stampSub, 0, 24);
+        ctx.restore();
+      }
+
+      function drawLetterHalf(ctx, x, y, w, h, th) {
+        const t = state.texts;
+        ctx.fillStyle = th.paper; ctx.fillRect(x, y, w, h);
+        if (state.showLines) {
+          ctx.strokeStyle = th.line; ctx.lineWidth = 3;
+          for (let ly = y + 230; ly < y + h - 180; ly += 78) {
+            ctx.beginPath(); ctx.moveTo(x + 70, ly); ctx.lineTo(x + w - 70, ly); ctx.stroke();
+          }
+        }
+        ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 8;
+        ctx.strokeRect(x + 44, y + 44, w - 88, h - 88);
+        ctx.setLineDash([16, 12]); ctx.strokeStyle = th.dash; ctx.lineWidth = 5;
+        ctx.strokeRect(x + 62, y + 62, w - 124, h - 124);
+        ctx.setLineDash([]);
+
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "bold 62px 'EpilepsySans', monospace";
+        ctx.fillStyle = "#c92a2a";
+        ctx.fillText(t.letterTitle, x + w / 2, y + 165);
+
+        ctx.textAlign = "left";
+        ctx.font = "64px 'SorbonneZirkular', cursive";
+        ctx.fillStyle = "#212529";
+        let curY = y + 286;
+        wrapText(ctx, t.letterText, w - 210).forEach((ln) => {
+          if (curY < y + h - 220) ctx.fillText(ln, x + 105, curY);
+          curY += 78;
+        });
+
+        ctx.textAlign = "right";
+        ctx.font = "80px 'SorbonneZirkular', cursive";
+        ctx.fillStyle = "#c92a49";
+        ctx.fillText(t.letterSign, x + w - 110, y + h - 145);
+      }
+
+      function drawQrImageBox(ctx, bx, by, size, qrImgObj) {
+        ctx.fillStyle = "#fff9e6"; ctx.fillRect(bx, by, size, size);
+        ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 8; ctx.strokeRect(bx, by, size, size);
+        if (qrImgObj) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(qrImgObj, bx + 8, by + 8, size - 16, size - 16);
+        } else {
+          const fc = document.createElement("canvas");
+          fc.width = 29; fc.height = 29;
+          drawFakeQr(fc);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(fc, bx + 8, by + 8, size - 16, size - 16);
+          ctx.fillStyle = "#ffd43b";
+          ctx.fillRect(bx + size * 0.16, by + size * 0.42, size * 0.68, size * 0.16);
+          ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 5;
+          ctx.strokeRect(bx + size * 0.16, by + size * 0.42, size * 0.68, size * 0.16);
+          ctx.fillStyle = "#1c1820"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "bold 30px 'EpilepsySans', monospace";
+          ctx.fillText("QR-КОД", bx + size / 2, by + size / 2);
+        }
+      }
+
+      function drawQrHalf(ctx, x, y, w, h, th, qrImgObj) {
+        const t = state.texts;
+        ctx.fillStyle = th.paper; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 8;
+        ctx.strokeRect(x + 44, y + 44, w - 88, h - 88);
+        ctx.setLineDash([16, 12]); ctx.strokeStyle = th.dash; ctx.lineWidth = 5;
+        ctx.strokeRect(x + 62, y + 62, w - 124, h - 124);
+        ctx.setLineDash([]);
+
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "86px 'SorbonneZirkular', cursive";
+        ctx.fillStyle = th.paperInk;
+        ctx.fillText(t.qrTitle, x + w / 2, y + 205);
+
+        ctx.font = "36px 'EpilepsySans', monospace";
+        ctx.fillStyle = th.paperMuted;
+        wrapText(ctx, t.qrLead, w - 220).forEach((ln, i) => {
+          ctx.fillText(ln, x + w / 2, y + 295 + i * 50);
+        });
+
+        // Полароид с QR
+        const qs = 560;
+        ctx.save();
+        ctx.translate(x + w / 2, y + 850);
+        ctx.rotate(-0.02);
+        ctx.fillStyle = th.shadow; ctx.fillRect(-qs / 2 - 24, -qs / 2 - 26, qs + 84, qs + 150);
+        ctx.fillStyle = "#fffef9"; ctx.fillRect(-qs / 2 - 42, -qs / 2 - 42, qs + 84, qs + 150);
+        ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 9;
+        ctx.strokeRect(-qs / 2 - 42, -qs / 2 - 42, qs + 84, qs + 150);
+        ctx.fillStyle = "rgba(255,212,59,0.85)";
+        ctx.fillRect(-125, -qs / 2 - 70, 250, 56);
+        drawQrImageBox(ctx, -qs / 2, -qs / 2, qs, qrImgObj);
+        ctx.fillStyle = "#1c1820"; ctx.font = "bold 34px 'EpilepsySans', monospace";
+        ctx.fillText(t.qrCaption, 0, qs / 2 + 54);
+        ctx.restore();
+
+        // Низ
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#8b7462"; ctx.font = "bold 26px 'EpilepsySans', monospace";
+        ctx.fillText("СЕКРЕТНЫЙ ПОДАРОК", x + 105, y + h - 165);
+        ctx.fillStyle = th.paperMuted; ctx.font = "32px 'EpilepsySans', monospace";
+        ctx.fillText(t.urlLabel, x + 105, y + h - 120);
+
+        ctx.save();
+        ctx.translate(x + w - 220, y + h - 140);
+        ctx.rotate(-0.08);
+        ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.fillRect(-120, -44, 240, 88);
+        ctx.strokeStyle = th.accent2; ctx.lineWidth = 6; ctx.strokeRect(-120, -44, 240, 88);
+        ctx.textAlign = "center"; ctx.fillStyle = th.accent2; ctx.font = "bold 32px 'EpilepsySans', monospace";
+        ctx.fillText(t.stampDate, 0, -10);
+        ctx.fillStyle = "#1c1820"; ctx.font = "bold 22px 'EpilepsySans', monospace";
+        ctx.fillText(t.stampSub, 0, 22);
+        ctx.restore();
+      }
+
+      async function loadQrForCanvas() {
+        if (!state.qrDataUrl) return null;
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = state.qrDataUrl;
+        });
+      }
+
+      async function exportSheetPng(sheetIdx = 0) {
+        const th = THEMES[state.theme] || THEMES.night;
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        const qrImgObj = await loadQrForCanvas();
+        const isLand = state.layout === "booklet" || state.layout === "fold_a6";
+        const W = isLand ? 2480 : 1754;
+        const H = isLand ? 1754 : 2480;
+        const canvas = document.createElement("canvas");
+        canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        if (state.layout === "booklet") {
+          if (sheetIdx === 0) {
+            drawBackCoverHalf(ctx, 0, 0, W / 2, H, th);
+            drawCoverHalf(ctx, W / 2, 0, W / 2, H, th);
+          } else {
+            drawLetterHalf(ctx, 0, 0, W / 2, H, th);
+            drawQrHalf(ctx, W / 2, 0, W / 2, H, th, qrImgObj);
+          }
+          if (state.showGuides) {
+            ctx.setLineDash([18, 14]); ctx.strokeStyle = "rgba(110,120,140,0.7)"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        } else if (state.layout === "fold_a6") {
+          drawQrHalf(ctx, 0, 0, W / 2, H, th, qrImgObj);
+          drawCoverHalf(ctx, W / 2, 0, W / 2, H, th);
+          if (state.showGuides) {
+            ctx.setLineDash([18, 14]); ctx.strokeStyle = "rgba(110,120,140,0.7)"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        } else if (state.layout === "poster") {
+          const t = state.texts;
+          const grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, th.bg1); grad.addColorStop(0.55, th.bg2); grad.addColorStop(1, th.bg3);
+          ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+          const sc = document.createElement("canvas"); sc.width = 520; sc.height = 736;
+          drawStarsOnCanvas(sc, th, 20261231);
+          ctx.drawImage(sc, 0, 0, W, H);
+          ctx.strokeStyle = th.frame; ctx.lineWidth = 12; ctx.strokeRect(48, 48, W - 96, H - 96);
+
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "bold 48px 'EpilepsySans', monospace";
+          const rw = ctx.measureText(t.ribbon).width + 90;
+          ctx.fillStyle = th.pillBg; ctx.fillRect(W / 2 - rw / 2, 130, rw, 86);
+          ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 8; ctx.strokeRect(W / 2 - rw / 2, 130, rw, 86);
+          ctx.fillStyle = th.pillFg; ctx.fillText(t.ribbon, W / 2, 174);
+
+          ctx.font = "bold 148px 'EpilepsySans', monospace";
+          if (!th.light) { ctx.lineWidth = 18; ctx.strokeStyle = "#1c1820"; ctx.strokeText(`${t.her} ♥ ${t.him}`, W / 2, 355); }
+          ctx.fillStyle = th.title; ctx.fillText(t.her, W / 2 - ctx.measureText(` ♥ ${t.him}`).width / 2, 355);
+          ctx.fillStyle = th.accent2; ctx.fillText("♥", W / 2 + (ctx.measureText(t.her).width - ctx.measureText(t.him).width) / 2, 352);
+          ctx.fillStyle = th.title; ctx.fillText(t.him, W / 2 + ctx.measureText(`${t.her} ♥ `).width / 2, 355);
+
+          ctx.font = "54px 'EpilepsySans', monospace"; ctx.fillStyle = th.text; ctx.fillText(t.subtitle, W / 2, 472);
+
+          const sceneC = document.createElement("canvas"); sceneC.width = 320; sceneC.height = 216;
+          drawPixelScene(sceneC, th, state.showFriends, false);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(sceneC, 165, 580, W - 330, Math.round((W - 330) * 216 / 320));
+
+          // Нижняя карточка с QR
+          ctx.fillStyle = th.paper; ctx.fillRect(105, 1660, W - 210, 680);
+          ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 12; ctx.strokeRect(105, 1660, W - 210, 680);
+          ctx.textAlign = "left";
+          ctx.font = "76px 'SorbonneZirkular', cursive"; ctx.fillStyle = "#c92a2a";
+          ctx.fillText(t.letterTitle, 175, 1790);
+          ctx.font = "38px 'EpilepsySans', monospace"; ctx.fillStyle = th.paperInk;
+          wrapText(ctx, t.qrLead, 840).forEach((ln, i) => ctx.fillText(ln, 175, 1890 + i * 54));
+          ctx.font = "34px 'EpilepsySans', monospace"; ctx.fillStyle = th.paperMuted;
+          ctx.fillText(t.frontFooter, 175, 2080);
+          ctx.fillText(`${t.stampDate} · ${t.urlLabel}`, 175, 2190);
+          drawQrImageBox(ctx, W - 640, 1745, 450, qrImgObj);
+          ctx.textAlign = "center"; ctx.fillStyle = "#1c1820"; ctx.font = "bold 28px 'EpilepsySans', monospace";
+          ctx.fillText(t.qrCaption, W - 415, 2245);
+        } else {
+          // Минимализм
+          const t = state.texts;
+          ctx.fillStyle = th.paper; ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = "#1c1820"; ctx.lineWidth = 10; ctx.strokeRect(52, 52, W - 104, H - 104);
+          ctx.setLineDash([18, 12]); ctx.strokeStyle = th.dash; ctx.lineWidth = 5;
+          ctx.strokeRect(76, 76, W - 152, H - 152); ctx.setLineDash([]);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.font = "bold 36px 'EpilepsySans', monospace"; ctx.fillStyle = th.paperMuted;
+          ctx.fillText(t.ribbon, W / 2, 230);
+          ctx.font = "bold 138px 'EpilepsySans', monospace"; ctx.fillStyle = "#1c1820";
+          ctx.fillText(`${t.her} ♥ ${t.him}`, W / 2, 390);
+          ctx.font = "80px 'SorbonneZirkular', cursive"; ctx.fillStyle = th.paperMuted;
+          ctx.fillText(t.subtitle, W / 2, 515);
+          drawQrImageBox(ctx, W / 2 - 340, 680, 680, qrImgObj);
+          ctx.font = "bold 40px 'EpilepsySans', monospace"; ctx.fillStyle = "#1c1820";
+          ctx.fillText(t.qrCaption, W / 2, 1445);
+          const mc = document.createElement("canvas"); mc.width = 160; mc.height = 60;
+          drawMascotTrio(mc); ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(mc, W / 2 - 280, 1560, 560, 210);
+          ctx.font = "38px 'EpilepsySans', monospace"; ctx.fillStyle = th.paperMuted;
+          wrapText(ctx, t.qrLead, W - 360).forEach((ln, i) => ctx.fillText(ln, W / 2, 1890 + i * 54));
+          ctx.font = "34px 'EpilepsySans', monospace";
+          ctx.fillText(`${t.frontFooter}  ·  ${t.stampDate}`, W / 2, 2240);
+        }
+
+        try {
+          const link = document.createElement("a");
+          link.download = `postcard-${state.layout}-${state.theme}-sheet${sheetIdx + 1}.png`;
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+        } catch (err) {
+          alert("Браузер не дал сохранить внешний QR в PNG — загрузи свой PNG QR кнопкой «Загрузить PNG» или нажми «Печать / PDF (A4)».");
+        }
+      }
+
+      /* ================= СОБЫТИЯ ================= */
+      document.querySelectorAll("[data-layout]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-layout]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.layout = btn.getAttribute("data-layout");
+          renderSheets();
+        });
+      });
+
+      document.querySelectorAll("[data-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-theme]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.theme = btn.getAttribute("data-theme");
+          renderSheets();
+        });
+      });
+
+      Object.keys(state.texts).forEach((k) => {
+        const el = document.getElementById(`f-${k}`);
+        if (!el) return;
+        el.addEventListener("input", () => {
+          state.texts[k] = el.value;
+          renderSheets();
+        });
+      });
+
+      document.getElementById("t-guides").addEventListener("change", (e) => { state.showGuides = e.target.checked; renderSheets(); });
+      document.getElementById("t-friends").addEventListener("change", (e) => { state.showFriends = e.target.checked; renderSheets(); });
+      document.getElementById("t-lines").addEventListener("change", (e) => { state.showLines = e.target.checked; renderSheets(); });
+
+      document.getElementById("add-note-btn").addEventListener("click", () => {
+        const txt = prompt("Введи дополнительный текст для открытки:", "С любовью в новом 2027 году! ♥");
+        if (!txt) return;
+        state.extraNotes.push(txt);
+        renderSheets();
+      });
+
+      document.getElementById("load-game-letter-btn").addEventListener("click", () => {
+        if (cfg.letter && Array.isArray(cfg.letter.paragraphs)) {
+          state.texts.letterTitle = cfg.letter.heading || defaultTexts.letterTitle;
+          state.texts.letterText = cfg.letter.paragraphs.join("\n\n");
+          state.texts.letterSign = cfg.letter.signature || defaultTexts.letterSign;
+          syncInputsFromState();
+          renderSheets();
+        }
+      });
+
+      document.getElementById("reset-text-btn").addEventListener("click", () => {
+        state.texts = { ...defaultTexts };
+        state.extraNotes = [];
+        syncInputsFromState();
+        renderSheets();
+      });
+
+      async function generateQr() {
+        const raw = document.getElementById("in-url").value.trim();
+        const status = document.getElementById("qr-status");
         if (!raw) {
-          qrStatus.textContent = "Сначала вставь ссылку на сайт!";
-          inUrl.focus();
+          status.textContent = "Сначала вставь ссылку!";
           return;
         }
         const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-        urlLabel.textContent = url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+        state.qrRawUrl = url;
+        state.texts.urlLabel = url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+        syncInputsFromState();
         const api =
-          "https://api.qrserver.com/v1/create-qr-code/?size=480x480&ecc=M&margin=12" +
+          "https://api.qrserver.com/v1/create-qr-code/?size=520x520&ecc=M&margin=12" +
           "&color=1c1820&bgcolor=fff9e6&data=" + encodeURIComponent(url);
-
-        qrStatus.textContent = "Создаю QR-код...";
-        const test = new Image();
-        test.onload = () => showQrImage(api, "Готово! Можно проверять камерой и печатать ✓");
-        test.onerror = () => {
-          qrStatus.textContent = "Нет доступа к генератору — загрузи PNG QR-кода кнопкой слева.";
-        };
-        test.src = api;
+        status.textContent = "Создаю QR...";
+        try {
+          const res = await fetch(api);
+          if (!res.ok) throw new Error("HTTP");
+          const blob = await res.blob();
+          const dataUrl = await new Promise((resolve) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result);
+            fr.readAsDataURL(blob);
+          });
+          state.qrDataUrl = dataUrl;
+          status.textContent = "QR готов (можно и в PNG!) ✓";
+          renderSheets();
+        } catch (_) {
+          // Фоллбэк: пробуем напрямую <img> (для печати браузером сработает!)
+          const test = new Image();
+          test.onload = () => {
+            state.qrDataUrl = api;
+            status.textContent = "QR готов для печати ✓";
+            renderSheets();
+          };
+          test.onerror = () => {
+            status.textContent = "Нет сети — загрузи PNG QR";
+          };
+          test.src = api;
+        }
       }
 
-      document.getElementById("gen-qr-btn").addEventListener("click", generateQrFromUrl);
-      inUrl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") generateQrFromUrl();
+      document.getElementById("gen-qr-btn").addEventListener("click", generateQr);
+      document.getElementById("in-url").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") generateQr();
       });
 
       document.getElementById("in-qr-file").addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          showQrImage(reader.result, `Загружен файл: ${file.name} ✓`);
+        const fr = new FileReader();
+        fr.onload = () => {
+          state.qrDataUrl = fr.result;
+          document.getElementById("qr-status").textContent = `Загружен: ${file.name} ✓`;
+          renderSheets();
         };
-        reader.readAsDataURL(file);
+        fr.readAsDataURL(file);
       });
 
-      // Живая правка текстов
-      document.getElementById("in-ribbon").addEventListener("input", (e) => {
-        document.getElementById("out-ribbon").textContent = e.target.value || "С НОВЫМ ГОДОМ!";
+      document.getElementById("download-png-btn").addEventListener("click", async () => {
+        const count = state.layout === "booklet" ? 2 : 1;
+        for (let i = 0; i < count; i++) {
+          await exportSheetPng(i);
+          if (i < count - 1) await new Promise((r) => setTimeout(r, 450));
+        }
       });
-      document.getElementById("in-greeting").addEventListener("input", (e) => {
-        document.getElementById("out-greeting").textContent = e.target.value || "Для Оли от Дениса ♥";
-      });
-      document.getElementById("in-stamp").addEventListener("input", (e) => {
-        document.getElementById("out-stamp").textContent = e.target.value || "31.12.2026";
-      });
-
-      const inFriends = document.getElementById("in-friends");
-      inFriends.addEventListener("change", () => drawFrontScene(inFriends.checked));
 
       document.getElementById("print-btn").addEventListener("click", () => window.print());
+      window.addEventListener("resize", scaleSheetsToFit);
 
-      drawFrontStars();
-      drawFrontScene(inFriends.checked);
-      drawFakeQr();
+      syncInputsFromState();
+      renderSheets();
     })();
   </script>
 </body>

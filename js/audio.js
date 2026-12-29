@@ -22,7 +22,12 @@ window.SoundEngine = (function () {
   const fadingOutEntries = new Set();
   const failedBgmSrcs = new Set();
   const audioBlobCache = new Map();
+  const audioArrayBuffers = new Map();
   const preloadPromises = new Map();
+  // Состояние Web Audio BGM (работает на iOS Safari с настоящим затуханием и без лагов!)
+  let activeWaNode = null; // { src, source, gain, buffer, startedAt, offset, duration, fadeOutTimer }
+  const waOffsetBySrc = new Map();
+  let playSeq = 0;
   let currentSeason = "winter";
   let currentZoneId = "winter_start";
   let overrideBgmSrc = null;
@@ -113,6 +118,19 @@ window.SoundEngine = (function () {
     return ctx;
   }
 
+  // Явная разблокировка AudioContext на iOS Safari в момент первого нажатия
+  function unlock() {
+    const ac = ensureCtx();
+    if (!ac) return;
+    try {
+      const silent = ac.createBuffer(1, 1, 22050);
+      const src = ac.createBufferSource();
+      src.buffer = silent;
+      src.connect(ac.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
   function playTone(freq, duration, type = "triangle", volume = 0.06, delay = 0) {
     if (muted || !freq) return;
     const ac = ensureCtx();
@@ -167,13 +185,20 @@ window.SoundEngine = (function () {
   }
 
   function getPlayableSrc(src) {
-    return audioBlobCache.get(src) || src;
+    if (audioBlobCache.has(src)) return audioBlobCache.get(src);
+    if (audioArrayBuffers.has(src)) {
+      const entry = audioArrayBuffers.get(src);
+      const url = URL.createObjectURL(new Blob([entry.buf], { type: entry.type || "audio/mpeg" }));
+      audioBlobCache.set(src, url);
+      return url;
+    }
+    return src;
   }
 
-  function preloadTrack(src, onProgress, timeoutMs = 20000) {
+  function preloadTrack(src, onProgress, timeoutMs = 30000) {
     if (!src) return Promise.resolve(true);
     if (failedBgmSrcs.has(src)) return Promise.resolve(false);
-    if (audioBlobCache.has(src)) {
+    if (audioArrayBuffers.has(src) || audioBlobCache.has(src)) {
       if (onProgress) onProgress(1);
       return Promise.resolve(true);
     }
@@ -198,7 +223,7 @@ window.SoundEngine = (function () {
       };
       const onOk = () => finish(true);
       const onErr = () => finish(false);
-      const timer = setTimeout(() => finish(false), Math.min(timeoutMs, 12000));
+      const timer = setTimeout(() => finish(false), Math.min(timeoutMs, 14000));
       audio.addEventListener("canplaythrough", onOk, { once: true });
       audio.addEventListener("loadeddata", onOk, { once: true });
       audio.addEventListener("error", onErr, { once: true });
@@ -218,7 +243,8 @@ window.SoundEngine = (function () {
         const res = await fetch(src, controller ? { signal: controller.signal } : undefined);
         if (!res.ok) throw new Error("HTTP " + res.status);
         const total = parseInt(res.headers.get("content-length") || "0", 10);
-        let blob;
+        const mime = res.headers.get("content-type") || (src.endsWith(".m4a") ? "audio/mp4" : "audio/mpeg");
+        let buf;
         if (res.body && typeof res.body.getReader === "function") {
           const reader = res.body.getReader();
           const chunks = [];
@@ -231,25 +257,29 @@ window.SoundEngine = (function () {
               loaded += value.byteLength;
               if (onProgress) {
                 if (total > 0) onProgress(Math.min(0.99, loaded / total));
-                else onProgress(Math.min(0.95, 1 - Math.exp(-loaded / (5 * 1024 * 1024))));
+                else onProgress(Math.min(0.95, 1 - Math.exp(-loaded / (4 * 1024 * 1024))));
               }
             }
           }
-          blob = new Blob(chunks, { type: res.headers.get("content-type") || "audio/mpeg" });
+          const merged = new Uint8Array(loaded);
+          let pos = 0;
+          for (const ch of chunks) {
+            merged.set(ch, pos);
+            pos += ch.byteLength;
+          }
+          buf = merged.buffer;
         } else {
-          blob = await res.blob();
+          buf = await res.arrayBuffer();
         }
         clearTimeout(timer);
-        if (blob && blob.size > 0) {
-          const blobUrl = URL.createObjectURL(blob);
-          audioBlobCache.set(src, blobUrl);
+        if (buf && buf.byteLength > 0) {
+          audioArrayBuffers.set(src, { buf, type: mime });
           if (onProgress) onProgress(1);
           return true;
         }
         return false;
       } catch (_) {
         clearTimeout(timer);
-        // Если fetch заблокирован/не сработал, пробуем через обычный Audio-элемент
         return await loadViaAudioEl();
       }
     })();
@@ -262,7 +292,7 @@ window.SoundEngine = (function () {
   }
 
   function isTrackLoaded(src) {
-    return !src || audioBlobCache.has(src);
+    return !src || audioArrayBuffers.has(src) || audioBlobCache.has(src);
   }
 
   function stopInFade() {
@@ -363,8 +393,43 @@ window.SoundEngine = (function () {
     }, FADE_TICK_MS);
   }
 
+  function saveWaOffset(node) {
+    if (!node || !ctx || !node.duration) return;
+    const elapsed = Math.max(0, ctx.currentTime - node.startedAt);
+    waOffsetBySrc.set(node.src, (node.offset + elapsed) % node.duration);
+  }
+
+  function stopWaNode(node, fadeMs = 0, rememberPos = true) {
+    if (!node) return;
+    if (rememberPos) saveWaOffset(node);
+    const ac = ctx;
+    if (fadeMs > 0 && ac) {
+      try {
+        const now = ac.currentTime;
+        const curG = Math.max(0.0001, node.gain.gain.value);
+        node.gain.gain.cancelScheduledValues(now);
+        node.gain.gain.setValueAtTime(curG, now);
+        node.gain.gain.linearRampToValueAtTime(0.0001, now + fadeMs / 1000);
+        node.source.stop(now + fadeMs / 1000 + 0.04);
+      } catch (_) {
+        try { node.source.stop(); } catch (__) {}
+      }
+      setTimeout(() => {
+        try { node.source.disconnect(); node.gain.disconnect(); } catch (_) {}
+      }, fadeMs + 80);
+    } else {
+      try { node.source.stop(); } catch (_) {}
+      try { node.source.disconnect(); node.gain.disconnect(); } catch (_) {}
+    }
+  }
+
   function clearCustomBgm(fadeMs = 0) {
     stopInFade();
+    if (activeWaNode) {
+      const n = activeWaNode;
+      activeWaNode = null;
+      stopWaNode(n, (!muted && !mediaPlaying) ? fadeMs : 0, true);
+    }
     if (disposeCustomBgm) {
       const entry = {
         audio: customBgmAudio,
@@ -395,6 +460,7 @@ window.SoundEngine = (function () {
   function fallbackTo8Bit(failedSrc) {
     if (failedSrc) {
       failedBgmSrcs.add(failedSrc);
+      audioArrayBuffers.delete(failedSrc);
       const cachedBlob = audioBlobCache.get(failedSrc);
       if (cachedBlob) {
         try { URL.revokeObjectURL(cachedBlob); } catch (_) {}
@@ -406,13 +472,102 @@ window.SoundEngine = (function () {
     applyBgmForSeason(currentSeason, currentZoneId, true);
   }
 
+  function startWebAudioTrack(src, fadeMs, mySeq) {
+    const entry = audioArrayBuffers.get(src);
+    if (!entry) return false;
+    const ac = ensureCtx();
+    if (!ac || typeof ac.decodeAudioData !== "function") return false;
+
+    const copy = entry.buf.slice(0);
+    const decodeProm = ac.decodeAudioData(copy);
+    decodeProm.then((buffer) => {
+      if (mySeq !== playSeq || muted || mediaPlaying || !bgmStarted) return;
+      if (getSeasonTrackSrc(currentSeason, currentZoneId) !== src) return;
+
+      const source = ac.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+
+      const gain = ac.createGain();
+      const now = ac.currentTime;
+      const targetGain = BGM_VOLUME;
+      if (fadeMs > 0) {
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(targetGain, now + fadeMs / 1000);
+      } else {
+        gain.gain.setValueAtTime(targetGain, now);
+      }
+
+      source.connect(gain);
+      gain.connect(ac.destination);
+
+      const savedOffset = waOffsetBySrc.get(src) || 0;
+      const startOff = buffer.duration > 0 ? (savedOffset % buffer.duration) : 0;
+      source.start(0, startOff);
+
+      activeWaNode = {
+        src,
+        source,
+        gain,
+        startedAt: ac.currentTime,
+        offset: startOff,
+        duration: buffer.duration
+      };
+      customBgmSrc = src;
+    }).catch(() => {
+      if (mySeq !== playSeq) return;
+      // Если Web Audio не смог декодировать — откатываемся на обычный HTMLAudioElement
+      startHtmlAudioTrack(src, fadeMs);
+    });
+    return true;
+  }
+
+  function startHtmlAudioTrack(src, fadeMs) {
+    if (customBgmSrc !== src || !customBgmAudio) {
+      const playable = getPlayableSrc(src);
+      const audio = new Audio(playable);
+      let disposed = false;
+      audio.loop = true;
+      audio.volume = fadeMs > 0 ? 0 : BGM_VOLUME;
+      audio.preload = "auto";
+      audio.addEventListener("error", () => {
+        if (disposed) return;
+        fallbackTo8Bit(src);
+      });
+      disposeCustomBgm = () => {
+        disposed = true;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      };
+      customBgmAudio = audio;
+      customBgmSrc = src;
+    }
+
+    if (!muted && !mediaPlaying && bgmStarted) {
+      const activeAudio = customBgmAudio;
+      if (fadeMs > 0) activeAudio.volume = 0;
+      activeAudio.play().then(() => {
+        if (customBgmAudio !== activeAudio || muted || mediaPlaying) return;
+        if (fadeMs > 0) fadeInAudio(activeAudio, BGM_VOLUME, fadeMs);
+        else activeAudio.volume = BGM_VOLUME;
+      }).catch((err) => {
+        if (customBgmAudio !== activeAudio) return;
+        if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
+          fallbackTo8Bit(src);
+        }
+      });
+    }
+  }
+
   function applyBgmForSeason(season, zoneId, withFade = false) {
     const src = getSeasonTrackSrc(season, zoneId);
     const fadeMs = withFade ? CROSSFADE_MS : 0;
+    const mySeq = ++playSeq;
 
     if (src) {
       // Если до этого играла 8-битная мелодия — плавно гасим её
-      if (!customBgmAudio && bgmTimer && fadeMs > 0) {
+      if (!customBgmAudio && !activeWaNode && bgmTimer && fadeMs > 0) {
         fade8Bit(0, Math.round(fadeMs * 0.65), () => {
           clearTimeout(bgmTimer);
           bgmTimer = null;
@@ -426,39 +581,17 @@ window.SoundEngine = (function () {
 
       if (customBgmSrc !== src) {
         clearCustomBgm(fadeMs);
-        const playable = getPlayableSrc(src);
-        const audio = new Audio(playable);
-        let disposed = false;
-        audio.loop = true;
-        audio.volume = fadeMs > 0 ? 0 : BGM_VOLUME;
-        audio.preload = "auto";
-        audio.addEventListener("error", () => {
-          if (disposed) return;
-          fallbackTo8Bit(src);
-        });
-        disposeCustomBgm = () => {
-          disposed = true;
-          audio.pause();
-          audio.removeAttribute("src");
-          audio.load();
-        };
-        customBgmAudio = audio;
         customBgmSrc = src;
       }
 
       if (!muted && !mediaPlaying && bgmStarted) {
-        const activeAudio = customBgmAudio;
-        if (fadeMs > 0) activeAudio.volume = 0;
-        activeAudio.play().then(() => {
-          if (customBgmAudio !== activeAudio || muted || mediaPlaying) return;
-          if (fadeMs > 0) fadeInAudio(activeAudio, BGM_VOLUME, fadeMs);
-          else activeAudio.volume = BGM_VOLUME;
-        }).catch((err) => {
-          if (customBgmAudio !== activeAudio) return;
-          if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
-            fallbackTo8Bit(src);
-          }
-        });
+        // Приоритет: Web Audio API (мгновенно из памяти и с настоящим затуханием на iOS!)
+        if (audioArrayBuffers.has(src)) {
+          if (activeWaNode && activeWaNode.src === src) return;
+          startWebAudioTrack(src, fadeMs, mySeq);
+        } else {
+          startHtmlAudioTrack(src, fadeMs);
+        }
       }
       return;
     }
@@ -483,7 +616,7 @@ window.SoundEngine = (function () {
   }
 
   function scheduleBgm() {
-    if (!bgmStarted || muted || mediaPlaying || customBgmAudio) return;
+    if (!bgmStarted || muted || mediaPlaying || customBgmAudio || activeWaNode) return;
     const track = SEASON_TRACKS[currentSeason] || SEASON_TRACKS.winter;
     const [freq, dur] = track.melody[noteIdx % track.melody.length];
     const g = Math.max(0, Math.min(1, bgm8BitGain));
@@ -499,6 +632,7 @@ window.SoundEngine = (function () {
   }
 
   function startBgm() {
+    unlock();
     if (bgmStarted) return;
     bgmStarted = true;
     applyBgmForSeason(currentSeason, currentZoneId, false);
@@ -530,26 +664,39 @@ window.SoundEngine = (function () {
   function setMuted(val) {
     muted = !!val;
     if (muted) {
+      playSeq++;
       stopInFade();
       stop8BitFade();
       stopAllFadingOut();
       clearTimeout(bgmTimer);
       bgmTimer = null;
+      if (activeWaNode) {
+        const n = activeWaNode;
+        activeWaNode = null;
+        stopWaNode(n, 0, true);
+      }
       if (customBgmAudio) customBgmAudio.pause();
       return muted;
     }
 
     if (!mediaPlaying && bgmStarted) {
-      if (customBgmAudio) {
+      ensureCtx();
+      const src = getSeasonTrackSrc(currentSeason, currentZoneId);
+      if (src && audioArrayBuffers.has(src)) {
+        const mySeq = ++playSeq;
+        startWebAudioTrack(src, 0, mySeq);
+      } else if (customBgmAudio) {
         const activeAudio = customBgmAudio;
-        const src = customBgmSrc;
+        const curSrc = customBgmSrc;
         activeAudio.volume = BGM_VOLUME;
         activeAudio.play().catch((err) => {
           if (customBgmAudio !== activeAudio) return;
           if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
-            fallbackTo8Bit(src);
+            fallbackTo8Bit(curSrc);
           }
         });
+      } else if (src) {
+        applyBgmForSeason(currentSeason, currentZoneId, false);
       } else {
         clearTimeout(bgmTimer);
         stop8BitFade();
@@ -565,11 +712,17 @@ window.SoundEngine = (function () {
     if (next === mediaPlaying) return;
     mediaPlaying = next;
     if (mediaPlaying) {
+      playSeq++;
       stopInFade();
       stop8BitFade();
       stopAllFadingOut();
       clearTimeout(bgmTimer);
       bgmTimer = null;
+      if (activeWaNode) {
+        const n = activeWaNode;
+        activeWaNode = null;
+        stopWaNode(n, 0, true);
+      }
       if (customBgmAudio) {
         customBgmAudio.pause();
       }
@@ -577,9 +730,14 @@ window.SoundEngine = (function () {
     }
 
     if (!muted && bgmStarted) {
-      if (customBgmAudio) {
+      ensureCtx();
+      const src = getSeasonTrackSrc(currentSeason, currentZoneId);
+      if (src && audioArrayBuffers.has(src)) {
+        const mySeq = ++playSeq;
+        startWebAudioTrack(src, MEDIA_FADE_IN_MS, mySeq);
+      } else if (customBgmAudio) {
         const activeAudio = customBgmAudio;
-        const src = customBgmSrc;
+        const curSrc = customBgmSrc;
         activeAudio.volume = 0;
         activeAudio.play().then(() => {
           if (customBgmAudio !== activeAudio || muted || mediaPlaying) return;
@@ -587,9 +745,11 @@ window.SoundEngine = (function () {
         }).catch((err) => {
           if (customBgmAudio !== activeAudio) return;
           if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
-            fallbackTo8Bit(src);
+            fallbackTo8Bit(curSrc);
           }
         });
+      } else if (src) {
+        applyBgmForSeason(currentSeason, currentZoneId, true);
       } else {
         clearTimeout(bgmTimer);
         bgm8BitGain = 0.08;
@@ -791,6 +951,7 @@ window.SoundEngine = (function () {
   }
 
   return {
+    unlock,
     startBgm,
     setSeason,
     setOverrideTrack,
