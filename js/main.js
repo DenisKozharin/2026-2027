@@ -69,6 +69,240 @@
   }
 
   /* ------------------------------------------------------------------------
+     0. ПРЕДЗАГРУЗКА (ЗИМНИЕ ФОТО + ПЕРВЫЕ 2 ТРЕКА) И ФОНОВОЕ КЕШИРОВАНИЕ
+     ------------------------------------------------------------------------ */
+  const preloadedImages = new Map();
+  window.MediaCache = { images: preloadedImages };
+
+  function preloadImage(src, timeoutMs = 10000) {
+    if (!src) return Promise.resolve(false);
+    if (preloadedImages.has(src)) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const img = new Image();
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (ok) preloadedImages.set(src, img);
+        resolve(ok);
+      };
+      const timer = setTimeout(() => finish(false), timeoutMs);
+      img.onload = () => finish(true);
+      img.onerror = () => finish(false);
+      img.src = src;
+    });
+  }
+
+  function warmMediaInHttpCache(src, timeoutMs = 30000) {
+    if (!src || location.protocol === "file:" || typeof fetch !== "function") {
+      return Promise.resolve(false);
+    }
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && conn.saveData) return Promise.resolve(false);
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = setTimeout(() => {
+      if (controller) controller.abort();
+    }, timeoutMs);
+    return fetch(src, controller ? { signal: controller.signal } : undefined)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        clearTimeout(timer);
+        return !!(blob && blob.size > 0);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        return false;
+      });
+  }
+
+  function collectMediaSets() {
+    const sm = cfg.seasonMusic || {};
+    const criticalImages = new Set();
+    const bgThumbs = new Set();
+    const bgPhotos = new Set();
+    const criticalTracks = [];
+    const bgTracks = [];
+    const smallVideos = [];
+    const otherVideos = [];
+
+    const addUnique = (arr, val) => {
+      if (val && !arr.includes(val)) arr.push(val);
+    };
+
+    // Первые 2 обязательных трека: начало зимы + весна
+    addUnique(criticalTracks, sm.winter_start || sm.winter || cfg.backgroundMusic);
+    addUnique(criticalTracks, sm.spring);
+
+    // Остальные сезонные треки — в фоновый кеш
+    [sm.summer, sm.autumn, sm.winter_end, sm.winter, cfg.kartMusic, cfg.backgroundMusic].forEach((t) => {
+      if (t && !criticalTracks.includes(t)) addUnique(bgTracks, t);
+    });
+
+    // Фото и видео из всех 12 месяцев
+    (cfg.months || []).forEach((m) => {
+      const isWinter = m.season === "winter";
+      (m.memories || []).forEach((mem) => {
+        if (mem.type === "photo" || (!mem.type && mem.src && /\.(jpe?g|png|webp|gif)$/i.test(mem.src))) {
+          if (isWinter) {
+            if (mem.thumb) criticalImages.add(mem.thumb);
+            if (mem.src) criticalImages.add(mem.src);
+          } else {
+            if (mem.thumb) bgThumbs.add(mem.thumb);
+            if (mem.src) bgPhotos.add(mem.src);
+          }
+        } else if (mem.type === "video" && mem.src) {
+          if (mem.poster) (isWinter ? criticalImages : bgThumbs).add(mem.poster);
+          if (m.season === "spring") addUnique(smallVideos, mem.src);
+          else addUnique(otherVideos, mem.src);
+        } else if (mem.type === "audio" && mem.src) {
+          addUnique(bgTracks, mem.src);
+        }
+        if (mem.voice) addUnique(bgTracks, mem.voice);
+      });
+      if (m.voice) addUnique(bgTracks, m.voice);
+    });
+
+    // Особые интерактивчики
+    if (cfg.hamsterPhoto && cfg.hamsterPhoto.src) bgPhotos.add(cfg.hamsterPhoto.src);
+    if (cfg.catVideo && cfg.catVideo.src) smallVideos.unshift(cfg.catVideo.src);
+    if (cfg.treeSecretVideo && cfg.treeSecretVideo.src) smallVideos.unshift(cfg.treeSecretVideo.src);
+    if (cfg.letter && cfg.letter.voice) addUnique(bgTracks, cfg.letter.voice);
+
+    return {
+      criticalImages: Array.from(criticalImages),
+      bgThumbs: Array.from(bgThumbs).filter((u) => !criticalImages.has(u)),
+      bgPhotos: Array.from(bgPhotos).filter((u) => !criticalImages.has(u)),
+      criticalTracks,
+      bgTracks,
+      smallVideos: Array.from(new Set(smallVideos)),
+      otherVideos: Array.from(new Set(otherVideos))
+    };
+  }
+
+  async function runWithConcurrency(items, limit, worker) {
+    let idx = 0;
+    const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (idx < items.length) {
+        const cur = items[idx++];
+        try {
+          await worker(cur);
+        } catch (_) {}
+      }
+    });
+    await Promise.all(runners);
+  }
+
+  function startBackgroundCache(sets) {
+    const start = async () => {
+      // 1. Все оставшиеся превью (лёгкие, ~300 КБ)
+      await runWithConcurrency(sets.bgThumbs, 3, (src) => preloadImage(src, 12000));
+      // 2. Все оставшиеся полноразмерные фото (~4.6 МБ)
+      await runWithConcurrency(sets.bgPhotos, 2, (src) => preloadImage(src, 15000));
+      // 3. Оставшиеся сезонные треки (лето, осень, финальная зима) в blob-кеш SoundEngine
+      for (const track of sets.bgTracks) {
+        await window.SoundEngine.preloadTrack(track, null, 25000);
+      }
+      // 4. Небольшие и ключевые видео — прогреваем в HTTP-кеш браузера по одному
+      for (const vid of sets.smallVideos) {
+        await warmMediaInHttpCache(vid, 25000);
+      }
+      // 5. Остальные видео — тихо догружаем в HTTP-кеш (без хранения больших Blob в RAM)
+      for (const vid of sets.otherVideos) {
+        await warmMediaInHttpCache(vid, 40000);
+      }
+    };
+    setTimeout(() => { start().catch(() => {}); }, 350);
+  }
+
+  function runGiftPreloader(sets, onReady) {
+    const loaderEl = document.getElementById("gift-loader");
+    const fillEl = document.getElementById("gift-loader-fill");
+    const textEl = document.getElementById("gift-loader-text");
+    const hintEl = document.getElementById("gift-hint");
+    const btnEl = document.getElementById("gift-box-btn");
+
+    const imgTasks = sets.criticalImages.map((src) => ({
+      kind: "img",
+      src,
+      weight: /\/thumbs\//.test(src) ? 0.5 : 2.5,
+      progress: 0
+    }));
+    const trackTasks = sets.criticalTracks.map((src) => ({
+      kind: "track",
+      src,
+      weight: 22,
+      progress: 0
+    }));
+    const tasks = [...imgTasks, ...trackTasks];
+    const totalWeight = tasks.reduce((s, t) => s + t.weight, 0) || 1;
+
+    let displayPct = 0;
+    let done = false;
+
+    const getTargetPct = () => {
+      const sum = tasks.reduce((s, t) => s + t.weight * t.progress, 0);
+      return Math.min(100, (sum / totalWeight) * 100);
+    };
+
+    const uiTimer = setInterval(() => {
+      const target = done ? 100 : getTargetPct();
+      if (displayPct < target) {
+        displayPct = Math.min(target, displayPct + Math.max(0.8, (target - displayPct) * 0.28));
+      }
+      const rounded = Math.round(displayPct);
+      if (fillEl) fillEl.style.width = `${displayPct.toFixed(1)}%`;
+      if (textEl) {
+        textEl.textContent = done && rounded >= 100
+          ? "готово! ✨"
+          : `готовим подарок... ${rounded}%`;
+      }
+      if (done && displayPct >= 99.6) {
+        clearInterval(uiTimer);
+        if (fillEl) fillEl.style.width = "100%";
+        if (textEl) textEl.textContent = "готово! ✨";
+        setTimeout(() => {
+          if (loaderEl) loaderEl.classList.add("fade-out");
+          setTimeout(() => {
+            if (loaderEl) loaderEl.classList.add("hidden");
+            if (hintEl) hintEl.classList.remove("hidden");
+            if (btnEl) btnEl.classList.remove("is-loading");
+            onReady();
+          }, 260);
+        }, 240);
+      }
+    }, 50);
+
+    const finishAll = () => {
+      if (done) return;
+      done = true;
+      tasks.forEach((t) => { t.progress = 1; });
+    };
+
+    // Общая страховка на случай очень медленного или пропавшего интернета
+    const safetyTimer = setTimeout(finishAll, 32000);
+
+    const imgPromise = runWithConcurrency(imgTasks, 4, async (task) => {
+      await preloadImage(task.src, 12000);
+      task.progress = 1;
+    });
+
+    const trackPromise = Promise.all(
+      trackTasks.map(async (task) => {
+        await window.SoundEngine.preloadTrack(task.src, (p) => {
+          if (p > task.progress) task.progress = p;
+        }, 22000);
+        task.progress = 1;
+      })
+    );
+
+    Promise.all([imgPromise, trackPromise]).then(() => {
+      clearTimeout(safetyTimer);
+      finishAll();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      1. ЭКРАН 3D-ПОДАРКА (КРУТИТСЯ В 3D И ВЗРЫВАЕТСЯ ПРИ НАЖАТИИ!)
      ------------------------------------------------------------------------ */
   function initGiftScreen() {
@@ -126,6 +360,7 @@
     let shards = [];
     let rings = [];
     let burstGlow = 0;
+    let giftReady = false;
     let opening = false;
     let active = true;
     let prevNow = performance.now();
@@ -409,8 +644,9 @@
     }
     requestAnimationFrame(renderGift);
 
+    btn.classList.add("is-loading");
     btn.addEventListener("click", () => {
-      if (opening) return;
+      if (!giftReady || opening) return;
       opening = true;
       openElapsed = 0;
       startRotY = rotY;
@@ -424,6 +660,12 @@
       hint.classList.add("fade-out");
       window.SoundEngine.startBgm();
       window.SoundEngine.sfxGift();
+    });
+
+    const mediaSets = collectMediaSets();
+    runGiftPreloader(mediaSets, () => {
+      giftReady = true;
+      startBackgroundCache(mediaSets);
     });
   }
 
@@ -440,7 +682,7 @@
     const totalMem = cfg.months.reduce((sum, m) => sum + (m.memories ? m.memories.length : 0), 0);
     const memWord = window.pluralRu(totalMem, "воспоминание", "воспоминания", "воспоминаний");
     document.getElementById("title-stats").textContent =
-      `загружено ${totalMem} ${memWord} · ${cfg.months.length} глав · 4 мини-игры`;
+      `загружено ${totalMem} ${memWord} · ${cfg.months.length} глав · 3 мини-игры`;
   }
 
   function updateHud() {
@@ -592,11 +834,6 @@
       return;
     }
 
-    if (it.id === "game_cocoa") {
-      window.SoundEngine.sfxClick();
-      window.MiniGames.openGame("cocoa");
-      return;
-    }
     if (it.id === "game_memory") {
       window.SoundEngine.sfxClick();
       window.MiniGames.openGame("memory");

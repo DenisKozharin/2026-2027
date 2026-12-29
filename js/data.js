@@ -37,9 +37,10 @@ window.GAME_CONFIG = {
     winter: null,                                  // запасной трек для зимы (null = 8-битная шкатулка)
     spring: "assets/audio/spring.mp3",             // весна (март–май)
     summer: "assets/audio/summer.mp3",             // лето (июнь–август)
-    autumn: null,                                  // осень (сентябрь–ноябрь) — пока 8-битная мелодия
+    autumn: "assets/audio/autumn.mp3",             // осень (сентябрь–ноябрь)
     winter_end: "assets/audio/winter_end.m4a"      // финал года (декабрь и новогодняя площадь)
   },
+  kartMusic: "assets/audio/mario_kart.mp3",        // трек для мини-игры «Марио Карт»
 
   // Настройки финала
   requireAllMonthsForFinale: false, // перед отправкой можно поменять на true
@@ -200,16 +201,16 @@ window.GAME_CONFIG = {
         {
           day: 8,
           type: "photo",
-          src: "assets/photos/2026-02-08_1.jpg",
-          thumb: "assets/photos/thumbs/2026-02-08_1.jpg",
-          caption: "Я даже не знаю, как это прокомментировать)))"
+          src: "assets/photos/2026-02-08_2.jpg",
+          thumb: "assets/photos/thumbs/2026-02-08_2.jpg",
+          caption: "Ольга с Ольгой ♥ Классно провели время в Северодвинске с ребятами!"
         },
         {
           day: 8,
           type: "photo",
-          src: "assets/photos/2026-02-08_2.jpg",
-          thumb: "assets/photos/thumbs/2026-02-08_2.jpg",
-          caption: "Ольга с Ольгой ♥ Классно провели время в Северодвинске с ребятами!"
+          src: "assets/photos/2026-02-08_1.jpg",
+          thumb: "assets/photos/thumbs/2026-02-08_1.jpg",
+          caption: "Я даже не знаю, как это прокомментировать)))"
         },
         {
           day: 14,
@@ -509,13 +510,6 @@ window.GAME_CONFIG = {
           src: "assets/photos/2026-10-11.jpg",
           thumb: "assets/photos/thumbs/2026-10-11.jpg",
           caption: "Приятно посидели с ребятами 🥂"
-        },
-        {
-          day: 20,
-          type: "photo",
-          src: "assets/photos/2026-10-20.jpg",
-          thumb: "assets/photos/thumbs/2026-10-20.jpg",
-          caption: "Джунгарик меня веселит ♥"
         }
       ]
     },
@@ -593,7 +587,6 @@ window.GAME_CONFIG = {
     { role: "В ГЛАВНЫХ РОЛЯХ", lines: ["Оля", "Денис"] },
     { role: "СЦЕНАРИЙ", lines: ["2026 год"] },
     { role: "ЛОКАЦИИ", lines: ["все места, где мы были вместе"] },
-    { role: "САУНДТРЕК", lines: ["наш смех"] },
     { role: "СПЕЦЭФФЕКТЫ", lines: ["наши лучшие воспоминания"] },
     { role: "ОТДЕЛЬНОЕ СПАСИБО", lines: ["тебе, Оля — за то, что ты есть ♥"] }
   ]

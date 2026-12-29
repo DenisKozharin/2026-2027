@@ -1,6 +1,6 @@
 /* ==========================================================================
    3 ПИКСЕЛЬНЫЕ МИНИ-ИГРЫ + ЗВЁЗДНЫЙ ТЕЛЕСКОП
-   1) «Лови какао и сердечки» (Зима)
+   1) «Марио Карт» (Зима)
    2) «Найди пару» (Весна)
    3) «Звёздный полёт» (Лето/Осень)
    Все отлично работают и на ПК (клавиатура/мышь), и на телефоне (тач)!
@@ -12,7 +12,7 @@ window.MiniGames = (function () {
   let cleanupFns = [];
 
   const BEST_KEY = "pixel_year_minigames_best_v1";
-  let bestScores = { cocoa: 0, memory: 999, flight: 0, kart: 0 };
+  let bestScores = { memory: 999, flight: 0, kart: 0 };
 
   try {
     const saved = JSON.parse(localStorage.getItem(BEST_KEY) || "{}");
@@ -25,11 +25,14 @@ window.MiniGames = (function () {
     } catch (_) {}
   }
 
-  function stopCurrent() {
+  function stopCurrent(nextGame = null) {
     cancelAnimationFrame(rafId);
     cleanupFns.forEach((fn) => fn());
     cleanupFns = [];
     activeGame = null;
+    if (nextGame !== "kart" && window.SoundEngine && window.SoundEngine.clearOverrideTrack) {
+      window.SoundEngine.clearOverrideTrack();
+    }
   }
 
   function closeModal() {
@@ -48,10 +51,10 @@ window.MiniGames = (function () {
     const stage = document.getElementById("mg-stage");
     stage.innerHTML = `
       <div class="mg-menu-grid">
-        <button class="mg-menu-card" data-play="cocoa">
-          <span class="mg-menu-icon">☕</span>
-          <strong>Лови какао и сердечки</strong>
-          <small>Рекорд: ${bestScores.cocoa} очк.</small>
+        <button class="mg-menu-card" data-play="kart">
+          <span class="mg-menu-icon">🏎️</span>
+          <strong>Марио Карт</strong>
+          <small>Рекорд: ${bestScores.kart || 0} очк.</small>
         </button>
         <button class="mg-menu-card" data-play="memory">
           <span class="mg-menu-icon">🌸</span>
@@ -62,11 +65,6 @@ window.MiniGames = (function () {
           <span class="mg-menu-icon">✨</span>
           <strong>Звёздный полёт</strong>
           <small>Рекорд: ${bestScores.flight} ${window.pluralRu(bestScores.flight, "звезда", "звезды", "звёзд")}</small>
-        </button>
-        <button class="mg-menu-card" data-play="kart">
-          <span class="mg-menu-icon">🏎️</span>
-          <strong>Марио Карт</strong>
-          <small>Рекорд: ${bestScores.kart || 0} очк.</small>
         </button>
       </div>
     `;
@@ -79,217 +77,17 @@ window.MiniGames = (function () {
   }
 
   function openGame(type) {
-    stopCurrent();
+    stopCurrent(type);
     activeGame = type;
     document.getElementById("minigame-modal").classList.remove("hidden");
-    if (type === "cocoa") startCocoaGame();
+    if (type === "kart") startKartGame();
     else if (type === "memory") startMemoryGame();
     else if (type === "flight") startFlightGame();
-    else if (type === "kart") startKartGame();
     else if (type === "telescope") startTelescopeView();
   }
 
   /* ========================================================================
-     МИНИ-ИГРА 1: «ЛОВИ КАКАО И СЕРДЕЧКИ!»
-     ======================================================================== */
-  function startCocoaGame() {
-    document.getElementById("mg-title").textContent = "☕ ЛОВИ КАКАО И СЕРДЕЧКИ";
-    document.getElementById("mg-subtitle").textContent = "Двигай Дениса и Олю мышкой, пальцем или стрелками — лови вкусности и уворачивайся от сосулек!";
-    const scoreBar = document.getElementById("mg-score-bar");
-    scoreBar.classList.remove("hidden");
-
-    const stage = document.getElementById("mg-stage");
-    stage.innerHTML = `<canvas id="mg-canvas" width="420" height="380" class="mg-canvas"></canvas>`;
-    const canvas = document.getElementById("mg-canvas");
-    const ctx = canvas.getContext("2d");
-
-    const W = canvas.width;
-    const H = canvas.height;
-    let playerX = W * 0.5;
-    let targetX = null;
-    let score = 0;
-    let timeLeft = 28;
-    let spawnTimer = 0;
-    let finished = false;
-    const items = [];
-    const pops = [];
-    const keys = {};
-
-    const onKeyDown = (e) => { keys[e.code] = true; };
-    const onKeyUp = (e) => { keys[e.code] = false; };
-    const onBlur = () => { Object.keys(keys).forEach((k) => { keys[k] = false; }); };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", onBlur);
-
-    const handleMove = (clientX) => {
-      const rect = canvas.getBoundingClientRect();
-      targetX = ((clientX - rect.left) / rect.width) * W;
-    };
-    const onPointerMove = (e) => {
-      if (e.pointerType === "mouse" || e.buttons > 0) handleMove(e.clientX);
-    };
-    const onTouchMove = (e) => {
-      e.preventDefault();
-      if (e.touches[0]) handleMove(e.touches[0].clientX);
-    };
-    const onTouchStart = (e) => {
-      if (e.touches[0]) handleMove(e.touches[0].clientX);
-    };
-    canvas.addEventListener("pointermove", onPointerMove);
-    canvas.addEventListener("pointerdown", (e) => handleMove(e.clientX));
-    canvas.addEventListener("touchstart", onTouchStart, { passive: true });
-    canvas.addEventListener("touchmove", onTouchMove, { passive: false });
-
-    cleanupFns.push(() => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", onBlur);
-    });
-
-    const TYPES = [
-      { kind: "cocoa",  icon: "☕", pts: 10, weight: 40, speed: 125 },
-      { kind: "heart",  icon: "♥",  pts: 15, weight: 32, speed: 145 },
-      { kind: "star",   icon: "⭐", pts: 25, weight: 12, speed: 165 },
-      { kind: "icicle", icon: "🧊", pts: -12, weight: 16, speed: 155 }
-    ];
-
-    function spawnItem() {
-      const roll = Math.random() * 100;
-      let acc = 0;
-      let picked = TYPES[0];
-      for (const t of TYPES) {
-        acc += t.weight;
-        if (roll <= acc) { picked = t; break; }
-      }
-      items.push({
-        ...picked,
-        x: 28 + Math.random() * (W - 56),
-        y: -20,
-        vy: picked.speed + Math.random() * 45
-      });
-    }
-
-    let last = performance.now();
-    function loop(now) {
-      if (activeGame !== "cocoa") return;
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-
-      if (!finished) {
-        timeLeft -= dt;
-        if (timeLeft <= 0) {
-          timeLeft = 0;
-          finished = true;
-          if (score > bestScores.cocoa) {
-            bestScores.cocoa = score;
-            saveBest();
-          }
-          window.SoundEngine.sfxWin();
-          showEndOverlay(stage, `Счёт: ${score}`, `Рекорд: ${bestScores.cocoa} · Уютного какао на двоих хватит на всю зиму! ☕♥`, () => openGame("cocoa"));
-        }
-
-        if (keys["ArrowLeft"] || keys["KeyA"]) { playerX -= 270 * dt; targetX = null; }
-        if (keys["ArrowRight"] || keys["KeyD"]) { playerX += 270 * dt; targetX = null; }
-        if (targetX !== null) {
-          playerX += (targetX - playerX) * Math.min(1, dt * 14);
-        }
-        playerX = Math.max(46, Math.min(W - 46, playerX));
-
-        spawnTimer -= dt;
-        if (spawnTimer <= 0) {
-          spawnItem();
-          spawnTimer = 0.52;
-        }
-
-        for (let i = items.length - 1; i >= 0; i--) {
-          const it = items[i];
-          it.y += it.vy * dt;
-          if (Math.abs(it.x - playerX) < 42 && it.y > H - 86 && it.y < H - 30) {
-            score = Math.max(0, score + it.pts);
-            pops.push({
-              x: it.x,
-              y: it.y,
-              text: it.pts > 0 ? `+${it.pts}` : `${it.pts}`,
-              color: it.pts > 0 ? "#ffd43b" : "#ff6b6b",
-              life: 0.75
-            });
-            if (it.pts > 0) window.SoundEngine.sfxSparkle();
-            else window.SoundEngine.sfxBonk();
-            items.splice(i, 1);
-            continue;
-          }
-          if (it.y > H + 30) items.splice(i, 1);
-        }
-
-        for (let i = pops.length - 1; i >= 0; i--) {
-          pops[i].y -= 38 * dt;
-          pops[i].life -= dt;
-          if (pops[i].life <= 0) pops.splice(i, 1);
-        }
-      }
-
-      scoreBar.innerHTML = `<span>Очки: <strong>${score}</strong></span><span>Время: <strong>${Math.ceil(timeLeft)}с</strong></span><span>Рекорд: <strong>${bestScores.cocoa}</strong></span>`;
-
-      // Отрисовка
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#141d3b");
-      grad.addColorStop(1, "#2a3f6e");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Снежинки
-      ctx.fillStyle = "rgba(255,255,255,0.6)";
-      for (let i = 0; i < 32; i++) {
-        const sx = (i * 53 + now * 0.02) % W;
-        const sy = (i * 37 + now * 0.06) % (H - 40);
-        ctx.fillRect(sx, sy, 3, 3);
-      }
-
-      // Снежная земля
-      ctx.fillStyle = "#dce7f5";
-      ctx.fillRect(0, H - 36, W, 36);
-      ctx.fillStyle = "#b8c9e0";
-      ctx.fillRect(0, H - 36, W, 5);
-
-      // Денис и Оля внизу
-      const frame = Math.floor(now * 0.008) % 4;
-      const himSp = window.PixelSprites.getCharacterSprite("him", "down", frame);
-      const herSp = window.PixelSprites.getCharacterSprite("her", "down", frame);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(himSp, Math.round(playerX - 36), H - 84, 34, 51);
-      ctx.drawImage(herSp, Math.round(playerX + 2), H - 84, 34, 51);
-
-      // Падающие предметы
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (const it of items) {
-        if (it.kind === "heart") {
-          const hs = window.PixelSprites.getHeartSprite("#ff4d6d", 3);
-          ctx.drawImage(hs, Math.round(it.x - hs.width / 2), Math.round(it.y - hs.height / 2));
-        } else {
-          ctx.font = "26px sans-serif";
-          ctx.fillText(it.icon, it.x, it.y);
-        }
-      }
-
-      // Всплывающие очки
-      ctx.font = "bold 20px 'EpilepsySans', monospace";
-      for (const p of pops) {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life / 0.75);
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.text, p.x, p.y);
-        ctx.restore();
-      }
-
-      rafId = requestAnimationFrame(loop);
-    }
-    rafId = requestAnimationFrame(loop);
-  }
-
-  /* ========================================================================
-     МИНИ-ИГРА 2: «НАЙДИ ПАРУ» (MEMORY MATCH)
+     МИНИ-ИГРА 1: «НАЙДИ ПАРУ» (MEMORY MATCH)
      ======================================================================== */
   function startMemoryGame() {
     document.getElementById("mg-title").textContent = "🌸 НАЙДИ ПАРУ";
@@ -546,6 +344,9 @@ window.MiniGames = (function () {
      МИНИ-ИГРА 4: «МАРИО КАРТ» (РЕТРО-ГОНКА НА ДВОИХ!)
      ======================================================================== */
   function startKartGame() {
+    if (window.GAME_CONFIG && window.GAME_CONFIG.kartMusic && window.SoundEngine.setOverrideTrack) {
+      window.SoundEngine.setOverrideTrack(window.GAME_CONFIG.kartMusic);
+    }
     document.getElementById("mg-title").textContent = "🏎️ МАРИО КАРТ";
     document.getElementById("mg-subtitle").textContent = "Рули стрелками, A/D или пальцем — собирай монетки и ускорения, обгоняй соперников до финиша!";
     const scoreBar = document.getElementById("mg-score-bar");

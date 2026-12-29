@@ -81,7 +81,6 @@ window.WorldEngine = (function () {
   let particles = [];
   let nightFireflies = [];
   let burstEffects = [];
-  let footprints = [];
   let butterflies = [];
   let ducks = [];
   let clickMarker = null;
@@ -194,8 +193,6 @@ window.WorldEngine = (function () {
 
   let idleHeartTimer = 0;
   let stepSoundCooldown = 0;
-  let footprintCooldown = 0;
-  let footStepSide = 1;
   let isInteractive = false;
 
   let kissTimer = 0;
@@ -294,7 +291,6 @@ window.WorldEngine = (function () {
     lamps = [];
     interactives = [];
     burstEffects = [];
-    footprints = [];
 
     const rand = mulberry32(20260417);
 
@@ -314,12 +310,11 @@ window.WorldEngine = (function () {
     interactives = [
       { id: "mailbox",     kind: "mailbox",      x: 245,  y: roadY(245) + 66,  badge: "💌 Почта",     actionText: "💌 ПОЧИТАТЬ ЗАПИСКУ",      solid: true,  r: 14 },
       { id: "snowman",     kind: "snowman",      x: 485,  y: roadY(485) - 106, badge: "☃️ Снеговик",  actionText: "☃️ ПОПРАВИТЬ МОРКОВКУ",    solid: true,  r: 16 },
-      { id: "game_cocoa",  kind: "stall_cocoa",  x: 805,  y: roadY(805) + 84,  badge: "🎮 Какао",     actionText: "🎮 ИГРАТЬ: ЛОВИ КАКАО",    solid: true,  r: 22 },
+      { id: "game_kart",   kind: "stall_kart",   x: 805,  y: roadY(805) + 84,  badge: "🏎️ Картинг",   actionText: "🏎️ ИГРАТЬ: МАРИО КАРТ",    solid: true,  r: 22 },
       { id: "cat",         kind: "cat",          x: 1510, y: roadY(1510) - 96, badge: "🐱 Котик",     actionText: "🐱 ПОСМОТРЕТЬ КОТИКА",     solid: false, r: 12 },
       { id: "well",        kind: "well",         x: 1965, y: roadY(1965) - 96, badge: "✨ Колодец",   actionText: "✨ БРОСИТЬ МОНЕТКУ",       solid: true,  r: 22 },
       { id: "bunny",       kind: "bunny",        x: 2060, y: roadY(2060) + 86, badge: "🐰 Зайчик",    actionText: "🐰 НАЖАТЬ НА ЗАЙЧИКА",     solid: false, r: 14 },
       { id: "game_memory", kind: "stall_memory", x: 2305, y: roadY(2305) + 86, badge: "🎮 Пары",      actionText: "🎮 ИГРАТЬ: НАЙДИ ПАРУ",    solid: true,  r: 22 },
-      { id: "game_kart",   kind: "stall_kart",   x: 2485, y: roadY(2485) - 92, badge: "🏎️ Картинг",   actionText: "🏎️ ИГРАТЬ: МАРИО КАРТ",    solid: true,  r: 22 },
       { id: "ducks",       kind: "pier_sign",    x: 2940, y: 535,              badge: "🦆 Уточки",    actionText: "🦆 ПОКОРМИТЬ УТОЧЕК",      solid: false, r: 0  },
       { id: "game_flight", kind: "stall_flight", x: 3255, y: roadY(3255) + 88, badge: "🎮 Полёт",     actionText: "🎮 ИГРАТЬ: ЗВЁЗДНЫЙ ПОЛЁТ", solid: true,  r: 22 },
       { id: "campfire",    kind: "campfire",     x: 3945, y: roadY(3945) + 92, badge: "🔥 Костёр",    actionText: "🔥 ПОГРЕТЬСЯ У КОСТРА",    solid: true,  r: 18 },
@@ -888,7 +883,6 @@ window.WorldEngine = (function () {
       if (clickMarker.timer <= 0) clickMarker = null;
     }
     if (stepSoundCooldown > 0) stepSoundCooldown -= dt;
-    if (footprintCooldown > 0) footprintCooldown -= dt;
 
     // 1. Движение
     let dx = 0;
@@ -1053,16 +1047,6 @@ window.WorldEngine = (function () {
         window.SoundEngine.sfxStep();
         stepSoundCooldown = 0.28;
       }
-
-      if (footprintCooldown <= 0 && getSeasonAt(him.x) === "winter") {
-        footStepSide = -footStepSide;
-        const offX = Math.abs(moveX) >= Math.abs(moveY) ? 0 : footStepSide * 4;
-        const offY = Math.abs(moveX) >= Math.abs(moveY) ? footStepSide * 3 : 0;
-        if (footprints.length > 60) footprints.splice(0, footprints.length - 60);
-        footprints.push({ x: him.x + offX, y: him.y + 1 + offY, life: 3.6, maxLife: 3.6 });
-        footprints.push({ x: her.x - offX, y: her.y + 1 - offY, life: 3.6, maxLife: 3.6 });
-        footprintCooldown = 0.24;
-      }
     } else {
       him.moving = false;
       him.frame = 0;
@@ -1085,25 +1069,25 @@ window.WorldEngine = (function () {
       }
     }
 
-    // 3. Оля следует за Денисом
+    // 3. Оля следует за Денисом (при быстром беге держится ближе!)
     if (kissTimer <= 0) {
-      const desiredOffsetX = him.dir === "left" ? 38 : him.dir === "right" ? -38 : 36;
-      const desiredOffsetY = him.dir === "up" ? 18 : him.dir === "down" ? -10 : 4;
-      const targetHerX = him.moving ? him.x + desiredOffsetX : him.x + 38;
+      const desiredOffsetX = him.dir === "left" ? 26 : him.dir === "right" ? -26 : 26;
+      const desiredOffsetY = him.dir === "up" ? 14 : him.dir === "down" ? -8 : 2;
+      const targetHerX = him.moving ? him.x + desiredOffsetX : him.x + 32;
       const targetHerY = him.moving ? him.y + desiredOffsetY : him.y + 2;
 
       const hvx = targetHerX - her.x;
       const hvy = targetHerY - her.y;
       const hd = Math.hypot(hvx, hvy);
 
-      if (hd > 6) {
-        const followSpeed = Math.min(395, Math.max(180, hd * 4.5));
+      if (hd > 5) {
+        const followSpeed = Math.min(540, Math.max(210, hd * 7.2));
         her.x += (hvx / hd) * followSpeed * dt;
         her.y += (hvy / hd) * followSpeed * dt;
         her.moving = true;
         if (Math.abs(hvx) >= Math.abs(hvy)) her.dir = hvx >= 0 ? "right" : "left";
         else her.dir = hvy >= 0 ? "down" : "up";
-        her.stepTimer += dt * 7.8;
+        her.stepTimer += dt * (followSpeed > 280 ? 10.5 : 7.8);
         her.frame = Math.floor(her.stepTimer) % 4;
       } else {
         her.moving = false;
@@ -1214,7 +1198,7 @@ window.WorldEngine = (function () {
       }
     }
 
-    // 7. Эффекты, следы и погода
+    // 7. Эффекты и погода
     for (let i = burstEffects.length - 1; i >= 0; i--) {
       const b = burstEffects[i];
       b.x += b.vx * dt;
@@ -1222,11 +1206,6 @@ window.WorldEngine = (function () {
       b.vy += (b.gravity || 0) * dt;
       b.life -= dt;
       if (b.life <= 0) burstEffects.splice(i, 1);
-    }
-
-    for (let i = footprints.length - 1; i >= 0; i--) {
-      footprints[i].life -= dt;
-      if (footprints[i].life <= 0) footprints.splice(i, 1);
     }
 
     for (const p of particles) {
@@ -1345,13 +1324,6 @@ window.WorldEngine = (function () {
     ctx.lineWidth = 38;
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(110, 120, 140, 0.34)";
-    for (let x = segStart; x <= segEnd; x += 48) {
-      const ry = roadY(x);
-      const off = ((x * 13) % 24) - 12;
-      ctx.fillRect(x, Math.round(ry + off), 6, 4);
-    }
-
     // 2.5 ЗОЛОТЫЕ «ШАЖКИ»-ТОЧКИ НА ТРОПИНКЕ (привязаны к координатам мира — не скользят и не мерцают!)
     if (!options.flyover && isInteractive) {
       const targetX = callbacks.getGuideTargetX();
@@ -1389,15 +1361,6 @@ window.WorldEngine = (function () {
           ctx.fillRect(gx - 2, gy - 2, 2, 2);
         }
       }
-    }
-
-    // Следы на снегу (плавно тают и чередуются левый/правый)
-    for (let i = 0; i < footprints.length; i++) {
-      const fp = footprints[i];
-      if (fp.x < c.x - 16 || fp.x > c.x + visW + 16 || fp.y < c.y - 16 || fp.y > c.y + visH + 16) continue;
-      const a = Math.max(0, (fp.life / (fp.maxLife || 3.6)) * 0.42);
-      ctx.fillStyle = `rgba(128, 150, 182, ${a.toFixed(2)})`;
-      ctx.fillRect(Math.round(fp.x - 3), Math.round(fp.y - 2), 6, 4);
     }
 
     // 3. Реки с берегами и деревянными мостами

@@ -590,6 +590,8 @@ window.FinaleEngine = (function () {
     const fullText = paragraphs.join("\n\n");
     let pos = 0;
 
+    if (paper) paper.scrollTop = 0;
+
     const finishInstant = () => {
       clearInterval(letterTimer);
       bodyEl.textContent = fullText;
@@ -605,7 +607,6 @@ window.FinaleEngine = (function () {
       }
       pos += 2;
       bodyEl.textContent = fullText.slice(0, pos);
-      paper.scrollTop = paper.scrollHeight;
       if (pos >= fullText.length) finishInstant();
     }, 26);
   }

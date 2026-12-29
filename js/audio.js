@@ -8,12 +8,24 @@ window.SoundEngine = (function () {
   let mediaPlaying = false;
   let bgmStarted = false;
   let bgmTimer = null;
+  const BGM_VOLUME = 0.35;
+  const CROSSFADE_MS = 1250;
+  const MEDIA_FADE_IN_MS = 950;
+  const FADE_TICK_MS = 30;
+
   let customBgmAudio = null;
   let customBgmSrc = null;
   let disposeCustomBgm = null;
+  let bgmInFadeTimer = null;
+  let bgm8BitGain = 1;
+  let bgm8BitFadeTimer = null;
+  const fadingOutEntries = new Set();
   const failedBgmSrcs = new Set();
+  const audioBlobCache = new Map();
+  const preloadPromises = new Map();
   let currentSeason = "winter";
   let currentZoneId = "winter_start";
+  let overrideBgmSrc = null;
   let activeVoice = null;
   let voiceInterval = null;
 
@@ -139,6 +151,9 @@ window.SoundEngine = (function () {
   }
 
   function getSeasonTrackSrc(season, zoneId) {
+    if (overrideBgmSrc && !failedBgmSrcs.has(overrideBgmSrc)) {
+      return overrideBgmSrc;
+    }
     const cfg = window.GAME_CONFIG || {};
     const sm = cfg.seasonMusic || {};
     const candidates = [];
@@ -151,32 +166,271 @@ window.SoundEngine = (function () {
     return null;
   }
 
-  function clearCustomBgm() {
-    if (disposeCustomBgm) {
-      disposeCustomBgm();
-      disposeCustomBgm = null;
+  function getPlayableSrc(src) {
+    return audioBlobCache.get(src) || src;
+  }
+
+  function preloadTrack(src, onProgress, timeoutMs = 20000) {
+    if (!src) return Promise.resolve(true);
+    if (failedBgmSrcs.has(src)) return Promise.resolve(false);
+    if (audioBlobCache.has(src)) {
+      if (onProgress) onProgress(1);
+      return Promise.resolve(true);
     }
-    customBgmAudio = null;
-    customBgmSrc = null;
+    if (preloadPromises.has(src)) return preloadPromises.get(src);
+
+    const canFetch = location.protocol !== "file:" && typeof fetch === "function";
+
+    const loadViaAudioEl = () => new Promise((resolve) => {
+      let done = false;
+      const audio = new Audio();
+      audio.preload = "auto";
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        audio.removeEventListener("canplaythrough", onOk);
+        audio.removeEventListener("loadeddata", onOk);
+        audio.removeEventListener("error", onErr);
+        audio.pause();
+        if (onProgress) onProgress(1);
+        resolve(ok);
+      };
+      const onOk = () => finish(true);
+      const onErr = () => finish(false);
+      const timer = setTimeout(() => finish(false), Math.min(timeoutMs, 12000));
+      audio.addEventListener("canplaythrough", onOk, { once: true });
+      audio.addEventListener("loadeddata", onOk, { once: true });
+      audio.addEventListener("error", onErr, { once: true });
+      audio.src = src;
+      try { audio.load(); } catch (_) {}
+    });
+
+    const p = (async () => {
+      if (!canFetch) {
+        return await loadViaAudioEl();
+      }
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = setTimeout(() => {
+        if (controller) controller.abort();
+      }, timeoutMs);
+      try {
+        const res = await fetch(src, controller ? { signal: controller.signal } : undefined);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const total = parseInt(res.headers.get("content-length") || "0", 10);
+        let blob;
+        if (res.body && typeof res.body.getReader === "function") {
+          const reader = res.body.getReader();
+          const chunks = [];
+          let loaded = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              loaded += value.byteLength;
+              if (onProgress) {
+                if (total > 0) onProgress(Math.min(0.99, loaded / total));
+                else onProgress(Math.min(0.95, 1 - Math.exp(-loaded / (5 * 1024 * 1024))));
+              }
+            }
+          }
+          blob = new Blob(chunks, { type: res.headers.get("content-type") || "audio/mpeg" });
+        } else {
+          blob = await res.blob();
+        }
+        clearTimeout(timer);
+        if (blob && blob.size > 0) {
+          const blobUrl = URL.createObjectURL(blob);
+          audioBlobCache.set(src, blobUrl);
+          if (onProgress) onProgress(1);
+          return true;
+        }
+        return false;
+      } catch (_) {
+        clearTimeout(timer);
+        // Если fetch заблокирован/не сработал, пробуем через обычный Audio-элемент
+        return await loadViaAudioEl();
+      }
+    })();
+
+    preloadPromises.set(src, p);
+    p.then((ok) => {
+      if (!ok) preloadPromises.delete(src);
+    });
+    return p;
+  }
+
+  function isTrackLoaded(src) {
+    return !src || audioBlobCache.has(src);
+  }
+
+  function stopInFade() {
+    if (bgmInFadeTimer) {
+      clearInterval(bgmInFadeTimer);
+      bgmInFadeTimer = null;
+    }
+  }
+
+  function stop8BitFade() {
+    if (bgm8BitFadeTimer) {
+      clearInterval(bgm8BitFadeTimer);
+      bgm8BitFadeTimer = null;
+    }
+  }
+
+  function fadeOutEntry(entry, durationMs) {
+    if (!entry || entry.disposed) return;
+    if (entry.fadeTimer) clearInterval(entry.fadeTimer);
+    fadingOutEntries.add(entry);
+    const startVol = Math.max(0, entry.audio.volume);
+    if (startVol <= 0.005 || durationMs <= 0) {
+      fadingOutEntries.delete(entry);
+      entry.dispose();
+      return;
+    }
+    const steps = Math.max(1, Math.round(durationMs / FADE_TICK_MS));
+    let step = 0;
+    entry.fadeTimer = setInterval(() => {
+      if (entry.disposed) {
+        clearInterval(entry.fadeTimer);
+        fadingOutEntries.delete(entry);
+        return;
+      }
+      step++;
+      const k = Math.max(0, 1 - step / steps);
+      entry.audio.volume = startVol * k * k;
+      if (step >= steps) {
+        clearInterval(entry.fadeTimer);
+        fadingOutEntries.delete(entry);
+        entry.dispose();
+      }
+    }, FADE_TICK_MS);
+  }
+
+  function stopAllFadingOut() {
+    fadingOutEntries.forEach((entry) => {
+      if (entry.fadeTimer) clearInterval(entry.fadeTimer);
+      entry.dispose();
+    });
+    fadingOutEntries.clear();
+  }
+
+  function fadeInAudio(audio, targetVol, durationMs) {
+    stopInFade();
+    if (!audio || durationMs <= 0) {
+      if (audio) audio.volume = targetVol;
+      return;
+    }
+    const startVol = Math.min(targetVol, Math.max(0, audio.volume));
+    const steps = Math.max(1, Math.round(durationMs / FADE_TICK_MS));
+    let step = 0;
+    bgmInFadeTimer = setInterval(() => {
+      if (customBgmAudio !== audio || muted || mediaPlaying) {
+        stopInFade();
+        return;
+      }
+      step++;
+      const p = Math.min(1, step / steps);
+      const eased = 1 - Math.pow(1 - p, 2);
+      audio.volume = startVol + (targetVol - startVol) * eased;
+      if (step >= steps) {
+        audio.volume = targetVol;
+        stopInFade();
+      }
+    }, FADE_TICK_MS);
+  }
+
+  function fade8Bit(targetGain, durationMs, onDone) {
+    stop8BitFade();
+    const startGain = bgm8BitGain;
+    if (durationMs <= 0 || Math.abs(targetGain - startGain) < 0.01) {
+      bgm8BitGain = targetGain;
+      if (onDone) onDone();
+      return;
+    }
+    const steps = Math.max(1, Math.round(durationMs / FADE_TICK_MS));
+    let step = 0;
+    bgm8BitFadeTimer = setInterval(() => {
+      step++;
+      const p = Math.min(1, step / steps);
+      bgm8BitGain = startGain + (targetGain - startGain) * p;
+      if (step >= steps) {
+        bgm8BitGain = targetGain;
+        stop8BitFade();
+        if (onDone) onDone();
+      }
+    }, FADE_TICK_MS);
+  }
+
+  function clearCustomBgm(fadeMs = 0) {
+    stopInFade();
+    if (disposeCustomBgm) {
+      const entry = {
+        audio: customBgmAudio,
+        dispose: disposeCustomBgm,
+        disposed: false,
+        fadeTimer: null
+      };
+      const origDispose = entry.dispose;
+      entry.dispose = () => {
+        if (entry.disposed) return;
+        entry.disposed = true;
+        origDispose();
+      };
+      disposeCustomBgm = null;
+      customBgmAudio = null;
+      customBgmSrc = null;
+      if (fadeMs > 0 && !muted && !mediaPlaying && entry.audio && !entry.audio.paused) {
+        fadeOutEntry(entry, fadeMs);
+      } else {
+        entry.dispose();
+      }
+    } else {
+      customBgmAudio = null;
+      customBgmSrc = null;
+    }
   }
 
   function fallbackTo8Bit(failedSrc) {
-    if (failedSrc) failedBgmSrcs.add(failedSrc);
+    if (failedSrc) {
+      failedBgmSrcs.add(failedSrc);
+      const cachedBlob = audioBlobCache.get(failedSrc);
+      if (cachedBlob) {
+        try { URL.revokeObjectURL(cachedBlob); } catch (_) {}
+        audioBlobCache.delete(failedSrc);
+      }
+    }
     if (customBgmSrc !== failedSrc) return;
-    clearCustomBgm();
-    applyBgmForSeason(currentSeason, currentZoneId);
+    clearCustomBgm(0);
+    applyBgmForSeason(currentSeason, currentZoneId, true);
   }
 
-  function applyBgmForSeason(season, zoneId) {
+  function applyBgmForSeason(season, zoneId, withFade = false) {
     const src = getSeasonTrackSrc(season, zoneId);
+    const fadeMs = withFade ? CROSSFADE_MS : 0;
+
     if (src) {
-      clearTimeout(bgmTimer);
+      // Если до этого играла 8-битная мелодия — плавно гасим её
+      if (!customBgmAudio && bgmTimer && fadeMs > 0) {
+        fade8Bit(0, Math.round(fadeMs * 0.65), () => {
+          clearTimeout(bgmTimer);
+          bgmTimer = null;
+        });
+      } else {
+        stop8BitFade();
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
+        bgm8BitGain = 0;
+      }
+
       if (customBgmSrc !== src) {
-        clearCustomBgm();
-        const audio = new Audio(src);
+        clearCustomBgm(fadeMs);
+        const playable = getPlayableSrc(src);
+        const audio = new Audio(playable);
         let disposed = false;
         audio.loop = true;
-        audio.volume = 0.35;
+        audio.volume = fadeMs > 0 ? 0 : BGM_VOLUME;
         audio.preload = "auto";
         audio.addEventListener("error", () => {
           if (disposed) return;
@@ -191,9 +445,15 @@ window.SoundEngine = (function () {
         customBgmAudio = audio;
         customBgmSrc = src;
       }
+
       if (!muted && !mediaPlaying && bgmStarted) {
         const activeAudio = customBgmAudio;
-        activeAudio.play().catch((err) => {
+        if (fadeMs > 0) activeAudio.volume = 0;
+        activeAudio.play().then(() => {
+          if (customBgmAudio !== activeAudio || muted || mediaPlaying) return;
+          if (fadeMs > 0) fadeInAudio(activeAudio, BGM_VOLUME, fadeMs);
+          else activeAudio.volume = BGM_VOLUME;
+        }).catch((err) => {
           if (customBgmAudio !== activeAudio) return;
           if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
             fallbackTo8Bit(src);
@@ -203,11 +463,22 @@ window.SoundEngine = (function () {
       return;
     }
 
-    clearCustomBgm();
+    // Переключение на встроенную 8-битную мелодию (с затуханием предыдущего трека)
+    clearCustomBgm(fadeMs);
     clearTimeout(bgmTimer);
+    bgmTimer = null;
     if (!muted && !mediaPlaying && bgmStarted) {
       ensureCtx();
+      if (fadeMs > 0) {
+        bgm8BitGain = 0.08;
+        fade8Bit(1, fadeMs);
+      } else {
+        stop8BitFade();
+        bgm8BitGain = 1;
+      }
       scheduleBgm();
+    } else {
+      bgm8BitGain = 1;
     }
   }
 
@@ -215,11 +486,12 @@ window.SoundEngine = (function () {
     if (!bgmStarted || muted || mediaPlaying || customBgmAudio) return;
     const track = SEASON_TRACKS[currentSeason] || SEASON_TRACKS.winter;
     const [freq, dur] = track.melody[noteIdx % track.melody.length];
-    if (freq > 0) {
-      playTone(freq, dur * 1.15, track.wave, track.vol);
+    const g = Math.max(0, Math.min(1, bgm8BitGain));
+    if (freq > 0 && g > 0.01) {
+      playTone(freq, dur * 1.15, track.wave, track.vol * g);
       if (noteIdx % track.bassEvery === 0) {
         const bassFreq = track.bass[Math.floor(noteIdx / track.bassEvery) % track.bass.length];
-        playTone(bassFreq, dur * 2.1, "sine", 0.028);
+        playTone(bassFreq, dur * 2.1, "sine", 0.028 * g);
       }
     }
     noteIdx++;
@@ -229,7 +501,7 @@ window.SoundEngine = (function () {
   function startBgm() {
     if (bgmStarted) return;
     bgmStarted = true;
-    applyBgmForSeason(currentSeason, currentZoneId);
+    applyBgmForSeason(currentSeason, currentZoneId, false);
   }
 
   function setSeason(season, zoneId) {
@@ -239,51 +511,91 @@ window.SoundEngine = (function () {
     currentSeason = season;
     currentZoneId = nextZoneId;
     noteIdx = 0;
-    if (bgmStarted) applyBgmForSeason(currentSeason, currentZoneId);
+    if (bgmStarted && !overrideBgmSrc) applyBgmForSeason(currentSeason, currentZoneId, true);
+  }
+
+  function setOverrideTrack(src) {
+    const next = src || null;
+    if (overrideBgmSrc === next) return;
+    overrideBgmSrc = next;
+    if (bgmStarted) applyBgmForSeason(currentSeason, currentZoneId, true);
+  }
+
+  function clearOverrideTrack() {
+    if (!overrideBgmSrc) return;
+    overrideBgmSrc = null;
+    if (bgmStarted) applyBgmForSeason(currentSeason, currentZoneId, true);
   }
 
   function setMuted(val) {
     muted = !!val;
-    if (customBgmAudio) {
-      if (muted || mediaPlaying) {
-        customBgmAudio.pause();
-      } else {
+    if (muted) {
+      stopInFade();
+      stop8BitFade();
+      stopAllFadingOut();
+      clearTimeout(bgmTimer);
+      bgmTimer = null;
+      if (customBgmAudio) customBgmAudio.pause();
+      return muted;
+    }
+
+    if (!mediaPlaying && bgmStarted) {
+      if (customBgmAudio) {
         const activeAudio = customBgmAudio;
         const src = customBgmSrc;
+        activeAudio.volume = BGM_VOLUME;
         activeAudio.play().catch((err) => {
           if (customBgmAudio !== activeAudio) return;
           if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
             fallbackTo8Bit(src);
           }
         });
+      } else {
+        clearTimeout(bgmTimer);
+        stop8BitFade();
+        bgm8BitGain = 1;
+        scheduleBgm();
       }
-    } else {
-      clearTimeout(bgmTimer);
-      if (!muted && !mediaPlaying && bgmStarted) scheduleBgm();
     }
     return muted;
   }
 
   function setMediaPlaying(playing) {
-    mediaPlaying = !!playing;
-    if (customBgmAudio) {
-      if (mediaPlaying) {
-        customBgmAudio.volume = 0.06;
+    const next = !!playing;
+    if (next === mediaPlaying) return;
+    mediaPlaying = next;
+    if (mediaPlaying) {
+      stopInFade();
+      stop8BitFade();
+      stopAllFadingOut();
+      clearTimeout(bgmTimer);
+      bgmTimer = null;
+      if (customBgmAudio) {
         customBgmAudio.pause();
-      } else if (!muted && bgmStarted) {
+      }
+      return;
+    }
+
+    if (!muted && bgmStarted) {
+      if (customBgmAudio) {
         const activeAudio = customBgmAudio;
         const src = customBgmSrc;
-        activeAudio.volume = 0.35;
-        activeAudio.play().catch((err) => {
+        activeAudio.volume = 0;
+        activeAudio.play().then(() => {
+          if (customBgmAudio !== activeAudio || muted || mediaPlaying) return;
+          fadeInAudio(activeAudio, BGM_VOLUME, MEDIA_FADE_IN_MS);
+        }).catch((err) => {
           if (customBgmAudio !== activeAudio) return;
           if (err && (err.name === "NotSupportedError" || err.name === "NetworkError")) {
             fallbackTo8Bit(src);
           }
         });
+      } else {
+        clearTimeout(bgmTimer);
+        bgm8BitGain = 0.08;
+        fade8Bit(1, MEDIA_FADE_IN_MS);
+        scheduleBgm();
       }
-    } else {
-      clearTimeout(bgmTimer);
-      if (!mediaPlaying && !muted && bgmStarted) scheduleBgm();
     }
   }
 
@@ -388,15 +700,17 @@ window.SoundEngine = (function () {
     playSweep(220, 90, 0.22, "sawtooth", 0.045, 0);
   }
 
-  function stopVoice() {
+  function stopVoice(skipResume = false) {
+    const hadVoice = !!activeVoice;
     if (activeVoice) {
-      activeVoice.audio.pause();
-      activeVoice.audio.currentTime = 0;
-      if (activeVoice.onStop) activeVoice.onStop();
+      const prev = activeVoice;
       activeVoice = null;
+      prev.audio.pause();
+      prev.audio.currentTime = 0;
+      if (prev.onStop) prev.onStop(skipResume);
     }
     clearInterval(voiceInterval);
-    setMediaPlaying(false);
+    if (hadVoice && !skipResume) setMediaPlaying(false);
   }
 
   function setupVoiceBar(barEl, playBtn, waveEl, timeEl, src) {
@@ -436,24 +750,29 @@ window.SoundEngine = (function () {
       timeEl.textContent = "ошибка";
     });
 
-    const resetUi = () => {
+    const resetUi = (skipResume = false) => {
       playBtn.textContent = "▶";
       bars.forEach((b) => b.classList.remove("active"));
       if (isFinite(audio.duration)) timeEl.textContent = fmt(audio.duration);
-      setMediaPlaying(false);
+      if (!skipResume) setMediaPlaying(false);
     };
 
-    audio.addEventListener("ended", resetUi);
+    audio.addEventListener("ended", () => {
+      activeVoice = null;
+      clearInterval(voiceInterval);
+      resetUi(false);
+    });
 
     playBtn.onclick = () => {
       if (activeVoice && activeVoice.audio === audio && !audio.paused) {
         audio.pause();
         playBtn.textContent = "▶";
         clearInterval(voiceInterval);
+        activeVoice = null;
         setMediaPlaying(false);
         return;
       }
-      stopVoice();
+      stopVoice(true);
       setMediaPlaying(true);
       activeVoice = { audio, onStop: resetUi };
       playBtn.textContent = "❚❚";
@@ -474,6 +793,10 @@ window.SoundEngine = (function () {
   return {
     startBgm,
     setSeason,
+    setOverrideTrack,
+    clearOverrideTrack,
+    preloadTrack,
+    isTrackLoaded,
     toggleMute,
     setMuted,
     setMediaPlaying,

@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Новогодняя открытка с QR-кодом — Оля ♥ Денис</title>
+  <style>
+    @font-face {
+      font-family: "EpilepsySans";
+      src: url("assets/fonts/EpilepsySans.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "EpilepsySans";
+      src: url("assets/fonts/EpilepsySansBold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "SorbonneZirkular";
+      src: url("assets/fonts/SorbonneZirkular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #1c1820;
+      --cream: #fff9e6;
+      --cream-dark: #f2e5c2;
+      --yellow: #ffd43b;
+      --gold-dark: #9c4a12;
+      --pink: #ff4d6d;
+      --night-top: #0b1330;
+      --night-mid: #162350;
+      --night-bot: #23376e;
+      --font-pixel: "EpilepsySans", monospace;
+      --font-hand: "SorbonneZirkular", cursive;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #0a1026;
+      color: var(--ink);
+      font-family: var(--font-pixel);
+    }
+
+    /* ================= ПАНЕЛЬ НАСТРОЕК (скрывается при печати) ================= */
+    .toolbar {
+      max-width: 920px;
+      margin: 22px auto 0;
+      padding: 18px 20px;
+      background: var(--cream);
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toolbar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toolbar-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .toolbar-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: #5c4b3d;
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4a3f38;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .field input[type="text"],
+    .field input[type="url"] {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      padding: 8px 10px;
+      border: 3px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .field input:focus {
+      background: #fff9db;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      font-family: var(--font-pixel);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 15px;
+      border: 3px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      cursor: pointer;
+      background: #fff;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+    .btn-yellow { background: var(--yellow); }
+    .btn-pink { background: var(--pink); color: #fff; }
+    .btn-file input { display: none; }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--pink);
+    }
+
+    .qr-status {
+      font-size: 13px;
+      color: #5c4b3d;
+      margin-left: auto;
+    }
+
+    /* ================= ПРЕДПРОСМОТР ДВУХ СТОРОН ================= */
+    .cards-stage {
+      max-width: 960px;
+      margin: 26px auto 46px;
+      padding: 0 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 32px;
+    }
+
+    .card-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-slot-label {
+      color: #b7c6ee;
+      font-size: 13px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Формат открытки: A6 (105 × 148 мм) */
+    .postcard {
+      width: 105mm;
+      height: 148mm;
+      position: relative;
+      overflow: hidden;
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+
+    /* -------- ЛИЦЕВАЯ СТОРОНА -------- */
+    .postcard-front {
+      background: linear-gradient(180deg, var(--night-top) 0%, var(--night-mid) 48%, var(--night-bot) 76%, #2f4b86 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7mm 6mm 6.5mm;
+      color: var(--cream);
+    }
+
+    .front-frame {
+      position: absolute;
+      inset: 3.4mm;
+      border: 2.5px solid var(--yellow);
+      pointer-events: none;
+      z-index: 4;
+    }
+    .front-frame::before {
+      content: "";
+      position: absolute;
+      inset: 1.5mm;
+      border: 1.5px solid rgba(255, 249, 230, 0.45);
+    }
+
+    .corner-dot {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      background: var(--yellow);
+      border: 1.5px solid var(--ink);
+      z-index: 5;
+    }
+    .c-tl { top: 2.2mm; left: 2.2mm; }
+    .c-tr { top: 2.2mm; right: 2.2mm; }
+    .c-bl { bottom: 2.2mm; left: 2.2mm; }
+    .c-br { bottom: 2.2mm; right: 2.2mm; }
+
+    #front-stars-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      image-rendering: pixelated;
+    }
+
+    .front-header {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      margin-top: 2mm;
+    }
+
+    .year-ribbon {
+      display: inline-block;
+      background: var(--pink);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      padding: 4px 12px;
+      border: 2.5px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      margin-bottom: 5mm;
+    }
+
+    .front-title {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--yellow);
+      text-shadow:
+        2.5px 2.5px 0 var(--ink),
+        -2.5px 2.5px 0 var(--ink),
+        2.5px -2.5px 0 var(--ink),
+        -2.5px -2.5px 0 var(--ink),
+        0 5px 0 var(--gold-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .title-heart {
+      font-size: 1.24em;
+      color: var(--pink);
+      text-shadow:
+        2.5px 2.5px 0 var(--ink),
+        -2.5px 2.5px 0 var(--ink),
+        2.5px -2.5px 0 var(--ink),
+        -2.5px -2.5px 0 var(--ink),
+        0 5px 0 #8f1a33;
+      transform: translateY(-2px);
+      display: inline-block;
+    }
+
+    .front-subtitle {
+      margin: 3.2mm 0 0;
+      font-size: 14px;
+      color: var(--cream);
+      letter-spacing: 0.7px;
+      text-shadow: 0 2px 0 var(--ink);
+    }
+
+    .scene-box {
+      position: relative;
+      z-index: 3;
+      width: 92mm;
+      height: 62mm;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      margin: 0;
+    }
+
+    #front-scene-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .front-footer {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      margin-bottom: 1.2mm;
+      background: rgba(11, 18, 48, 0.72);
+      border: 2px solid var(--cream);
+      padding: 4px 12px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .front-footer-text {
+      margin: 0;
+      font-size: 13px;
+      color: var(--cream);
+      letter-spacing: 0.4px;
+    }
+
+    /* -------- ОБОРОТНАЯ СТОРОНА (С QR) -------- */
+    .postcard-back {
+      background: var(--cream);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9mm 7.5mm 7mm;
+      background-image:
+        radial-gradient(rgba(28, 24, 32, 0.05) 1px, transparent 1px);
+      background-size: 10px 10px;
+    }
+
+    .back-frame {
+      position: absolute;
+      inset: 3.4mm;
+      border: 3px solid var(--ink);
+      pointer-events: none;
+    }
+    .back-frame::before {
+      content: "";
+      position: absolute;
+      inset: 1.8mm;
+      border: 2px dashed rgba(224, 49, 49, 0.55);
+    }
+
+    .back-corner {
+      position: absolute;
+      font-size: 12px;
+      color: var(--pink);
+      line-height: 1;
+      text-shadow: 0 1px 0 var(--ink);
+    }
+    .bc-tl { top: 4.5mm; left: 4.8mm; }
+    .bc-tr { top: 4.5mm; right: 4.8mm; }
+    .bc-bl { bottom: 4.5mm; left: 4.8mm; }
+    .bc-br { bottom: 4.5mm; right: 4.8mm; }
+
+    .back-head {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-top: 1.5mm;
+    }
+
+    .back-greeting {
+      margin: 0;
+      font-family: var(--font-hand);
+      font-size: 27px;
+      line-height: 1.08;
+      color: var(--ink);
+    }
+
+    .back-lead {
+      margin: 2.5mm 0 0;
+      font-size: 13px;
+      line-height: 1.38;
+      color: #4b3d35;
+      max-width: 82mm;
+    }
+
+    /* Полароидная рамка под QR-код */
+    .qr-polaroid {
+      position: relative;
+      z-index: 2;
+      background: #fffef9;
+      border: 3.5px solid var(--ink);
+      box-shadow: 5px 6px 0 rgba(28, 24, 32, 0.25);
+      padding: 4mm 4mm 3.5mm;
+      transform: rotate(-1.2deg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.4mm;
+    }
+
+    .qr-tape {
+      position: absolute;
+      top: -3.4mm;
+      left: 50%;
+      transform: translateX(-50%) rotate(1.5deg);
+      width: 24mm;
+      height: 5.5mm;
+      background: rgba(255, 212, 59, 0.85);
+      border: 1.5px solid rgba(28, 24, 32, 0.25);
+    }
+
+    .qr-square {
+      width: 48mm;
+      height: 48mm;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .qr-square img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      display: block;
+    }
+
+    .qr-placeholder {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-placeholder canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    .qr-placeholder-tag {
+      position: absolute;
+      background: var(--yellow);
+      border: 2.5px solid var(--ink);
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 2px 0 var(--ink);
+      line-height: 1.25;
+    }
+
+    .qr-caption {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+      letter-spacing: 0.3px;
+    }
+
+    .back-footer {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 1mm 1mm;
+    }
+
+    .back-url {
+      font-size: 11px;
+      color: #5c4b3d;
+      word-break: break-all;
+      line-height: 1.3;
+    }
+
+    .back-url strong {
+      display: block;
+      font-size: 10px;
+      color: #8b7462;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .stamp {
+      border: 2.5px solid var(--pink);
+      color: var(--pink);
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      transform: rotate(-5deg);
+      background: rgba(255, 255, 255, 0.75);
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .stamp span {
+      display: block;
+      font-size: 9px;
+      color: var(--ink);
+    }
+
+    /* ================= ПЕЧАТЬ (A6, 2 страницы, чисто и без панелей) ================= */
+    @page {
+      size: 105mm 148mm;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .toolbar,
+      .card-slot-label {
+        display: none !important;
+      }
+      .cards-stage {
+        margin: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        display: block !important;
+        max-width: none !important;
+      }
+      .card-slot {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .card-slot:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .postcard {
+        border: none !important;
+        box-shadow: none !important;
+        width: 105mm !important;
+        height: 148mm !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Панель настройки (не попадает на печать!) -->
+  <section class="toolbar" aria-label="Настройки открытки">
+    <div class="toolbar-head">
+      <div>
+        <h1 class="toolbar-title">🎄 Новогодняя открытка с QR-кодом (формат A6 · 105×148 мм)</h1>
+        <p class="toolbar-sub">Вставь ссылку на сайт (или загрузи готовый PNG QR-кода) и жми «Распечатать / PDF» — в настройках печати включи «Фоновая графика».</p>
+      </div>
+      <button type="button" class="btn btn-yellow" id="print-btn">🖨 Распечатать / PDF</button>
+    </div>
+
+    <div class="toolbar-grid">
+      <div class="field">
+        <label for="in-url">Ссылка на ваш сайт</label>
+        <input id="in-url" type="url" placeholder="https://username.github.io/site/" />
+      </div>
+      <div class="field">
+        <label for="in-ribbon">Лента сверху</label>
+        <input id="in-ribbon" type="text" value="С НОВЫМ 2027 ГОДОМ!" />
+      </div>
+      <div class="field">
+        <label for="in-greeting">Заголовок на обороте</label>
+        <input id="in-greeting" type="text" value="Для Оли от Дениса ♥" />
+      </div>
+      <div class="field">
+        <label for="in-stamp">Дата на штампе</label>
+        <input id="in-stamp" type="text" value="31.12.2026" />
+      </div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-pink" id="gen-qr-btn">✨ Сделать QR по ссылке</button>
+      <label class="btn btn-file">
+        📁 Загрузить PNG QR
+        <input type="file" id="in-qr-file" accept="image/*" />
+      </label>
+      <label class="toggle-label">
+        <input type="checkbox" id="in-friends" checked />
+        Показать Чебурашку, Джунгарика и Снеговика
+      </label>
+      <span class="qr-status" id="qr-status">Пока показан макет рамки QR</span>
+    </div>
+  </section>
+
+  <!-- Две стороны открытки -->
+  <main class="cards-stage">
+    <!-- ЛИЦЕВАЯ СТОРОНА -->
+    <div class="card-slot">
+      <span class="card-slot-label">Лицевая сторона</span>
+      <article class="postcard postcard-front">
+        <canvas id="front-stars-canvas" width="420" height="592"></canvas>
+        <div class="front-frame"></div>
+        <span class="corner-dot c-tl"></span>
+        <span class="corner-dot c-tr"></span>
+        <span class="corner-dot c-bl"></span>
+        <span class="corner-dot c-br"></span>
+
+        <header class="front-header">
+          <div class="year-ribbon" id="out-ribbon">С НОВЫМ 2027 ГОДОМ!</div>
+          <h2 class="front-title">
+            <span id="out-her">ОЛЯ</span>
+            <span class="title-heart">♥</span>
+            <span id="out-him">ДЕНИС</span>
+          </h2>
+          <p class="front-subtitle" id="out-subtitle">пиксельный год 2026</p>
+        </header>
+
+        <div class="scene-box">
+          <canvas id="front-scene-canvas" width="320" height="216"></canvas>
+        </div>
+
+        <footer class="front-footer">
+          <p class="front-footer-text" id="out-front-footer">для любимой жены · от Дениса ♥</p>
+        </footer>
+      </article>
+    </div>
+
+    <!-- ОБОРОТНАЯ СТОРОНА С QR -->
+    <div class="card-slot">
+      <span class="card-slot-label">Оборотная сторона (QR-код)</span>
+      <article class="postcard postcard-back">
+        <div class="back-frame"></div>
+        <span class="back-corner bc-tl">♥</span>
+        <span class="back-corner bc-tr">♥</span>
+        <span class="back-corner bc-bl">♥</span>
+        <span class="back-corner bc-br">♥</span>
+
+        <header class="back-head">
+          <h2 class="back-greeting" id="out-greeting">Для Оли от Дениса ♥</h2>
+          <p class="back-lead">
+            Наведи камеру телефона — под ёлкой тебя ждёт<br />
+            наша маленькая игра про весь 2026 год!
+          </p>
+        </header>
+
+        <div class="qr-polaroid">
+          <span class="qr-tape"></span>
+          <div class="qr-square" id="qr-square">
+            <div class="qr-placeholder" id="qr-placeholder">
+              <canvas id="qr-fake-canvas" width="29" height="29"></canvas>
+              <div class="qr-placeholder-tag">ВСТАВЬ ССЫЛКУ<br />ДЛЯ QR-КОДА</div>
+            </div>
+            <img id="qr-img" alt="QR-код для открытия подарка" style="display:none;" />
+          </div>
+          <p class="qr-caption">сканируй и нажми на подарок ✨</p>
+        </div>
+
+        <footer class="back-footer">
+          <div class="back-url">
+            <strong>секретный подарок</strong>
+            <span id="out-url-label">12 глав · 42 воспоминания</span>
+          </div>
+          <div class="stamp">
+            <b id="out-stamp">31.12.2026</b>
+            <span>СПЕЦВЫПУСК ♥</span>
+          </div>
+        </footer>
+      </article>
+    </div>
+  </main>
+
+  <!-- Подключаем реальные данные и спрайты из игры (сам сайт не меняется!) -->
+  <script src="js/data.js"></script>
+  <script src="js/sprites.js"></script>
+  <script>
+    (function () {
+      const cfg = window.GAME_CONFIG || {
+        herName: "Оля",
+        himName: "Денис",
+        year: 2026,
+        nextYear: 2027,
+        months: []
+      };
+
+      const totalMem = (cfg.months || []).reduce(
+        (sum, m) => sum + (Array.isArray(m.memories) ? m.memories.length : 0),
+        0
+      );
+      const memWord = window.pluralRu
+        ? window.pluralRu(totalMem, "воспоминание", "воспоминания", "воспоминаний")
+        : "воспоминаний";
+
+      document.getElementById("out-her").textContent = (cfg.herName || "Оля").toUpperCase();
+      document.getElementById("out-him").textContent = (cfg.himName || "Денис").toUpperCase();
+      document.getElementById("out-subtitle").textContent = `пиксельный год ${cfg.year || 2026}`;
+      document.getElementById("out-front-footer").textContent =
+        `для любимой жены · от ${cfg.himNameGenitive || cfg.himName || "Дениса"} ♥`;
+      document.getElementById("out-url-label").textContent =
+        `${(cfg.months || []).length || 12} глав · ${totalMem || 42} ${memWord}`;
+
+      // 1. Звёздное небо со снежинками на лицевой стороне
+      function drawFrontStars() {
+        const c = document.getElementById("front-stars-canvas");
+        const g = c.getContext("2d");
+        g.clearRect(0, 0, c.width, c.height);
+
+        let seed = 20261231;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+
+        for (let i = 0; i < 85; i++) {
+          const x = Math.floor(rand() * c.width);
+          const y = Math.floor(rand() * (c.height * 0.72));
+          const gold = i % 5 === 0;
+          const sz = i % 7 === 0 ? 4 : (i % 3 === 0 ? 3 : 2);
+          g.fillStyle = gold
+            ? "rgba(255, 224, 102, 0.9)"
+            : "rgba(255, 249, 230, 0.72)";
+          g.fillRect(x, y, sz, sz);
+        }
+
+        // Пара 4-лучевых пиксельных звёзд
+        [[62, 68], [352, 82], [96, 178], [332, 198], [46, 252]].forEach(([sx, sy]) => {
+          g.fillStyle = "#ffe066";
+          g.fillRect(sx - 1, sy - 6, 3, 13);
+          g.fillRect(sx - 6, sy - 1, 13, 3);
+          g.fillStyle = "#ffffff";
+          g.fillRect(sx - 1, sy - 1, 3, 3);
+        });
+
+        // Мягкие крупные снежинки ближе к низу
+        for (let i = 0; i < 36; i++) {
+          const x = Math.floor(rand() * c.width);
+          const y = Math.floor(240 + rand() * 320);
+          g.fillStyle = "rgba(255,255,255,0.45)";
+          g.fillRect(x, y, 3, 3);
+        }
+      }
+
+      // 2. Пиксельная новогодняя сценка из НАСТОЯЩИХ спрайтов игры!
+      function drawFrontScene(showFriends) {
+        const c = document.getElementById("front-scene-canvas");
+        const g = c.getContext("2d");
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, c.width, c.height);
+
+        const sp = window.PixelSprites;
+
+        // Сугробы и зимняя полянка (пиксельными слоями)
+        g.fillStyle = "#b8cbe8";
+        g.fillRect(0, 146, 320, 70);
+        for (let x = 0; x < 320; x += 4) {
+          const h1 = Math.round(Math.sin(x * 0.03) * 8 + Math.cos(x * 0.07) * 4);
+          g.fillStyle = "#d9e6fa";
+          g.fillRect(x, 142 + h1, 4, 80);
+          const h2 = Math.round(Math.cos(x * 0.025 + 1.2) * 6);
+          g.fillStyle = "#f2f7ff";
+          g.fillRect(x, 158 + h2, 4, 65);
+        }
+
+        if (!sp) return;
+
+        const drawShadow = (cx, cy, rx, ry) => {
+          g.fillStyle = "rgba(38, 62, 108, 0.28)";
+          g.beginPath();
+          g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+          g.fill();
+        };
+
+        // Тёплое свечение вокруг ёлки
+        const glow = g.createRadialGradient(160, 112, 8, 160, 112, 100);
+        glow.addColorStop(0, "rgba(255, 224, 102, 0.36)");
+        glow.addColorStop(1, "rgba(255, 224, 102, 0)");
+        g.fillStyle = glow;
+        g.fillRect(0, 0, 320, 216);
+
+        // Зимний домик слева на заднем плане
+        if (sp.getHouseSprite) {
+          const house = sp.getHouseSprite("winter");
+          const hw = Math.round(house.width * 0.85);
+          const hh = Math.round(house.height * 0.85);
+          drawShadow(14 + hw / 2, 158, hw * 0.48, 5);
+          g.drawImage(house, 14, 160 - hh, hw, hh);
+        }
+
+        // Фонарик справа на заднем плане
+        if (sp.getLampSprite) {
+          const lamp = sp.getLampSprite();
+          const lg = g.createRadialGradient(254, 127, 2, 254, 127, 38);
+          lg.addColorStop(0, "rgba(255, 232, 130, 0.58)");
+          lg.addColorStop(1, "rgba(255, 232, 130, 0)");
+          g.fillStyle = lg;
+          g.fillRect(210, 82, 88, 88);
+          drawShadow(254, 158, 10, 3);
+          g.drawImage(lamp, 242, 158 - lamp.height);
+        }
+
+        // Главная новогодняя ёлка по центру
+        const tree = sp.getChristmasTreeSprite(0);
+        const tw = Math.round(tree.width * 1.28);
+        const th = Math.round(tree.height * 1.28);
+        drawShadow(160, 164, tw * 0.42, 6);
+        g.drawImage(tree, Math.round(160 - tw / 2), Math.round(166 - th), tw, th);
+
+        // Подарочки под ёлкой
+        if (sp.getMiniGiftSprite) {
+          const gs = 22;
+          g.drawImage(sp.getMiniGiftSprite(0), 116, 146, gs, gs);
+          g.drawImage(sp.getMiniGiftSprite(1), 182, 147, gs, gs);
+          g.drawImage(sp.getMiniGiftSprite(2), 149, 150, gs, gs);
+        }
+
+        // Оля и Денис на переднем плане (по центру, лицом друг к другу!)
+        const him = sp.getCharacterSprite("him", "right", 0, false);
+        const her = sp.getCharacterSprite("her", "left", 0, false);
+        const charScale = 1.05;
+        const himW = Math.round(him.width * charScale);
+        const himH = Math.round(him.height * charScale);
+        const herW = Math.round(her.width * charScale);
+        const herH = Math.round(her.height * charScale);
+        drawShadow(140, 204, 14, 4);
+        drawShadow(180, 204, 14, 4);
+        g.drawImage(him, Math.round(140 - himW / 2), Math.round(205 - himH), himW, himH);
+        g.drawImage(her, Math.round(180 - herW / 2), Math.round(205 - herH), herW, herH);
+
+        // Пиксельное сердечко над ними
+        if (sp.getHeartSprite) {
+          const heart = sp.getHeartSprite("#ff4d6d", 2);
+          g.drawImage(heart, Math.round(160 - heart.width / 2), Math.round(205 - Math.max(himH, herH) - heart.height - 6));
+        }
+
+        // Друзья из игры: Чебурашка, Джунгарик, Снеговик
+        if (showFriends) {
+          if (sp.getCheburashkaSprite) {
+            const cheb = sp.getCheburashkaSprite(0);
+            const cw = Math.round(cheb.width * 0.82);
+            const ch = Math.round(cheb.height * 0.82);
+            drawShadow(22 + cw / 2, 198, cw * 0.44, 4);
+            g.drawImage(cheb, 22, 199 - ch, cw, ch);
+          }
+          if (sp.getHamsterSprite) {
+            const ham = sp.getHamsterSprite(0);
+            const hw = Math.round(ham.width * 0.72);
+            const hh = Math.round(ham.height * 0.72);
+            drawShadow(90 + hw / 2, 201, hw * 0.42, 3);
+            g.drawImage(ham, 90, 202 - hh, hw, hh);
+          }
+          if (sp.getSnowmanSprite) {
+            const snow = sp.getSnowmanSprite();
+            const sw = Math.round(snow.width * 1.1);
+            const sh = Math.round(snow.height * 1.1);
+            drawShadow(248 + sw / 2, 199, sw * 0.42, 4);
+            g.drawImage(snow, 248, 200 - sh, sw, sh);
+          }
+        }
+      }
+
+      // 3. Декоративная матрица-заглушка QR (до ввода ссылки)
+      function drawFakeQr() {
+        const c = document.getElementById("qr-fake-canvas");
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff9e6";
+        g.fillRect(0, 0, 29, 29);
+
+        const drawFinder = (ox, oy) => {
+          g.fillStyle = "#1c1820";
+          g.fillRect(ox, oy, 7, 7);
+          g.fillStyle = "#fff9e6";
+          g.fillRect(ox + 1, oy + 1, 5, 5);
+          g.fillStyle = "#1c1820";
+          g.fillRect(ox + 2, oy + 2, 3, 3);
+        };
+        drawFinder(1, 1);
+        drawFinder(21, 1);
+        drawFinder(1, 21);
+
+        let seed = 424242;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          return seed / 4294967296;
+        };
+        g.fillStyle = "rgba(28, 24, 32, 0.28)";
+        for (let y = 1; y < 28; y++) {
+          for (let x = 1; x < 28; x++) {
+            const inF = (x < 9 && y < 9) || (x > 19 && y < 9) || (x < 9 && y > 19);
+            if (inF) continue;
+            if (rand() > 0.52) g.fillRect(x, y, 1, 1);
+          }
+        }
+      }
+
+      // 4. Реальный QR по ссылке или загрузка своего PNG
+      const inUrl = document.getElementById("in-url");
+      const qrImg = document.getElementById("qr-img");
+      const qrPlaceholder = document.getElementById("qr-placeholder");
+      const qrStatus = document.getElementById("qr-status");
+      const urlLabel = document.getElementById("out-url-label");
+
+      function showQrImage(src, statusText) {
+        qrImg.src = src;
+        qrImg.style.display = "block";
+        qrPlaceholder.style.display = "none";
+        qrStatus.textContent = statusText;
+      }
+
+      function generateQrFromUrl() {
+        const raw = inUrl.value.trim();
+        if (!raw) {
+          qrStatus.textContent = "Сначала вставь ссылку на сайт!";
+          inUrl.focus();
+          return;
+        }
+        const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+        urlLabel.textContent = url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+        const api =
+          "https://api.qrserver.com/v1/create-qr-code/?size=480x480&ecc=M&margin=12" +
+          "&color=1c1820&bgcolor=fff9e6&data=" + encodeURIComponent(url);
+
+        qrStatus.textContent = "Создаю QR-код...";
+        const test = new Image();
+        test.onload = () => showQrImage(api, "Готово! Можно проверять камерой и печатать ✓");
+        test.onerror = () => {
+          qrStatus.textContent = "Нет доступа к генератору — загрузи PNG QR-кода кнопкой слева.";
+        };
+        test.src = api;
+      }
+
+      document.getElementById("gen-qr-btn").addEventListener("click", generateQrFromUrl);
+      inUrl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") generateQrFromUrl();
+      });
+
+      document.getElementById("in-qr-file").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          showQrImage(reader.result, `Загружен файл: ${file.name} ✓`);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Живая правка текстов
+      document.getElementById("in-ribbon").addEventListener("input", (e) => {
+        document.getElementById("out-ribbon").textContent = e.target.value || "С НОВЫМ ГОДОМ!";
+      });
+      document.getElementById("in-greeting").addEventListener("input", (e) => {
+        document.getElementById("out-greeting").textContent = e.target.value || "Для Оли от Дениса ♥";
+      });
+      document.getElementById("in-stamp").addEventListener("input", (e) => {
+        document.getElementById("out-stamp").textContent = e.target.value || "31.12.2026";
+      });
+
+      const inFriends = document.getElementById("in-friends");
+      inFriends.addEventListener("change", () => drawFrontScene(inFriends.checked));
+
+      document.getElementById("print-btn").addEventListener("click", () => window.print());
+
+      drawFrontStars();
+      drawFrontScene(inFriends.checked);
+      drawFakeQr();
+    })();
+  </script>
+</body>
+</html>
