@@ -72,7 +72,12 @@
      0. ПРЕДЗАГРУЗКА (ЗИМНИЕ ФОТО + ПЕРВЫЕ 2 ТРЕКА) И ФОНОВОЕ КЕШИРОВАНИЕ
      ------------------------------------------------------------------------ */
   const preloadedImages = new Map();
-  window.MediaCache = { images: preloadedImages };
+  const preloadedVideos = new Map();
+  window.MediaCache = {
+    images: preloadedImages,
+    videos: preloadedVideos,
+    getVideoSrc: (src) => preloadedVideos.get(src) || src
+  };
 
   function preloadImage(src, timeoutMs = 10000) {
     if (!src) return Promise.resolve(false);
@@ -94,8 +99,8 @@
     });
   }
 
-  function warmMediaInHttpCache(src, timeoutMs = 30000) {
-    if (!src || location.protocol === "file:" || typeof fetch !== "function") {
+  function preloadVideoBlob(src, timeoutMs = 35000) {
+    if (!src || preloadedVideos.has(src) || location.protocol === "file:" || typeof fetch !== "function") {
       return Promise.resolve(false);
     }
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -108,7 +113,11 @@
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
         clearTimeout(timer);
-        return !!(blob && blob.size > 0);
+        if (blob && blob.size > 0) {
+          preloadedVideos.set(src, URL.createObjectURL(blob));
+          return true;
+        }
+        return false;
       })
       .catch(() => {
         clearTimeout(timer);
@@ -203,13 +212,13 @@
       for (const track of sets.bgTracks) {
         await window.SoundEngine.preloadTrack(track, null, 25000);
       }
-      // 4. Небольшие и ключевые видео — прогреваем в HTTP-кеш браузера по одному
+      // 4. Небольшие и ключевые видео — кешируем в blob для мгновенного запуска
       for (const vid of sets.smallVideos) {
-        await warmMediaInHttpCache(vid, 25000);
+        await preloadVideoBlob(vid, 30000);
       }
-      // 5. Остальные видео — тихо догружаем в HTTP-кеш (без хранения больших Blob в RAM)
+      // 5. Остальные видео — тихо догружаем в blob-кеш по одному
       for (const vid of sets.otherVideos) {
-        await warmMediaInHttpCache(vid, 40000);
+        await preloadVideoBlob(vid, 50000);
       }
     };
     setTimeout(() => { start().catch(() => {}); }, 350);
@@ -234,7 +243,13 @@
       weight: 22,
       progress: 0
     }));
-    const tasks = [...imgTasks, ...trackTasks];
+    const fontTask = {
+      kind: "fonts",
+      src: "fonts",
+      weight: 4,
+      progress: 0
+    };
+    const tasks = [fontTask, ...imgTasks, ...trackTasks];
     const totalWeight = tasks.reduce((s, t) => s + t.weight, 0) || 1;
 
     let displayPct = 0;
@@ -296,7 +311,33 @@
       })
     );
 
-    Promise.all([imgPromise, trackPromise]).then(() => {
+    const fontPromise = (async () => {
+      if (!document.fonts || !document.fonts.load) {
+        fontTask.progress = 1;
+        return;
+      }
+      const specs = [
+        "400 24px 'EpilepsySans'",
+        "700 24px 'EpilepsySans'",
+        "400 28px 'SorbonneZirkular'"
+      ];
+      let doneCnt = 0;
+      const timeout = new Promise((res) => setTimeout(res, 8000));
+      const loader = Promise.all(
+        specs.map((spec) =>
+          document.fonts.load(spec, "Оля и Денис 2026 ♥")
+            .catch(() => {})
+            .then(() => {
+              doneCnt++;
+              fontTask.progress = Math.max(fontTask.progress, doneCnt / specs.length);
+            })
+        )
+      );
+      await Promise.race([loader, timeout]);
+      fontTask.progress = 1;
+    })();
+
+    Promise.all([fontPromise, imgPromise, trackPromise]).then(() => {
       clearTimeout(safetyTimer);
       finishAll();
     });

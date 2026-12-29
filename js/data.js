@@ -351,13 +351,13 @@ window.GAME_CONFIG = {
         {
           day: 19,
           type: "video",
-          src: "assets/videos/2026-06-19_1.mov",
+          src: "assets/videos/2026-06-19_1.mp4",
           caption: "Ехали домой с очень страшной собачкой 🫣"
         },
         {
           day: 19,
           type: "video",
-          src: "assets/videos/2026-06-19_2.mov",
+          src: "assets/videos/2026-06-19_2.mp4",
           caption: "У меня был огромный стресс из-за этого..."
         }
       ]

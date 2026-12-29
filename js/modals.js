@@ -346,7 +346,9 @@ window.ModalsUI = (function () {
 
     if (mediaType === "video") {
       const video = document.createElement("video");
-      video.src = item.src;
+      video.src = (window.MediaCache && window.MediaCache.getVideoSrc)
+        ? window.MediaCache.getVideoSrc(item.src)
+        : item.src;
       if (item.poster || item.thumb) video.poster = item.poster || item.thumb;
       video.controls = true;
       video.playsInline = true;
