@@ -846,6 +846,11 @@ window.SoundEngine = (function () {
     playTone(880, 0.09, "triangle", 0.032, 0.08);
   }
 
+  function sfxBark() {
+    playSweep(360, 580, 0.075, "triangle", 0.055, 0);
+    playSweep(420, 650, 0.085, "triangle", 0.05, 0.14);
+  }
+
   function sfxKartCoin() {
     playTone(987.77, 0.07, "square", 0.032, 0);
     playTone(1318.51, 0.14, "square", 0.032, 0.06);
@@ -978,6 +983,7 @@ window.SoundEngine = (function () {
     sfxFlap,
     sfxSqueak,
     sfxBunnyHop,
+    sfxBark,
     sfxKartCoin,
     sfxKartBoost,
     sfxKartHit,

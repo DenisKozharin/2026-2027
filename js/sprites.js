@@ -1419,6 +1419,59 @@ window.PixelSprites = (function () {
     return cache[key];
   }
 
+  // Милый щеночек Буч (2 кадра — виляет хвостиком!)
+  function getDogSprite(frame = 0) {
+    const f = frame % 2;
+    const key = `dog_${f}`;
+    if (cache[key]) return cache[key];
+    const pal = {
+      o: "#231915",
+      b: "#c98842", // тёплая рыже-коричневая шерсть
+      B: "#e6b36e", // светлый блик
+      d: "#7d4b22", // висячие ушки и кончик хвоста
+      w: "#fff6e3", // кремовая мордочка и грудка
+      e: "#1c1412", // глазки-бусинки
+      n: "#2b1e1c", // носик
+      p: "#f08080", // розовый язычок
+      r: "#e03131", // красный ошейник
+      g: "#ffd43b"  // золотой медальон
+    };
+    const g0 = [
+      "...oooooooo.....",
+      "..odBBBBBBdo....",
+      ".odBBwBBwBBdo...",
+      ".odBBeBBeBBdo...",
+      ".odBwwwwwwBdo...",
+      "..ooBwnnwBoo..oo",
+      "...obwppwbo..obo",
+      "...orrrrrgo..obo",
+      "..oBBwwwwBBo.oo.",
+      "..obBwwwwBbBbo..",
+      "..oBbbBBbbBbbBo.",
+      "..obbo.obbo.obo.",
+      "..owwo.owwo.owo.",
+      "...oo...oo...oo."
+    ];
+    const g1 = [
+      "...oooooooo.....",
+      "..odBBBBBBdo....",
+      ".odBBwBBwBBdo...",
+      ".odBBeBBeBBdo...",
+      ".odBwwwwwwBdo...",
+      "..ooBwnnwBoo....",
+      "...obwppwbo..oo.",
+      "...orrrrrgo.odbo",
+      "..oBBwwwwBBo.bo.",
+      "..obBwwwwBbBbo..",
+      "..oBbbBBbbBbbBo.",
+      "..obbo.obbo.obo.",
+      "..owwo.owwo.owo.",
+      "...oo...oo...oo."
+    ];
+    cache[key] = drawGrid(f === 0 ? g0 : g1, pal, 3);
+    return cache[key];
+  }
+
   // Лавка мини-игры (уютный киоск с полосатым навесом)
   function getStallSprite(theme = "cocoa") {
     const key = `stall_${theme}`;
@@ -1616,6 +1669,7 @@ window.PixelSprites = (function () {
     getHamsterSprite,
     getBunnySprite,
     getCheburashkaSprite,
+    getDogSprite,
     getStallSprite,
     getSignSprite,
     getHeartSprite,

@@ -2153,8 +2153,8 @@ canvas {
   color: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 3vh, 30px);
-  padding: 20px 0 clamp(118px, 15vh, 148px);
+  gap: clamp(16px, 2.6vh, 26px);
+  padding: 20px 0 clamp(185px, 24vh, 230px);
 }
 
 .credits-roll.rolling {
@@ -2377,8 +2377,28 @@ canvas {
   }
 
   .credits-roll {
-    gap: 18px;
-    padding: 16px 0 172px;
+    gap: 14px;
+    padding: 16px 0 calc(205px + env(safe-area-inset-bottom));
+  }
+
+  .credits-roll .credit-role {
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+
+  .credits-roll .credit-line {
+    font-size: clamp(17px, 4.6vw, 23px);
+    line-height: 1.2;
+  }
+
+  .credits-end-actions {
+    gap: 8px;
+    padding: 18px 12px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .credits-end-actions .pixel-btn {
+    font-size: 14px;
+    padding: 9px 12px;
   }
 
   .hud-controls-hint {

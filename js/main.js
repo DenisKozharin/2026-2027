@@ -193,7 +193,9 @@
     // Особые интерактивчики
     if (cfg.hamsterPhoto && cfg.hamsterPhoto.src) allPhotos.add(cfg.hamsterPhoto.src);
     if (cfg.catVideo && cfg.catVideo.src) addUnique(allVideos, cfg.catVideo.src);
+    if (cfg.buchVideo && cfg.buchVideo.src) addUnique(allVideos, cfg.buchVideo.src);
     if (cfg.treeSecretVideo && cfg.treeSecretVideo.src) addUnique(allVideos, cfg.treeSecretVideo.src);
+    if (cfg.treeSecretVideo2 && cfg.treeSecretVideo2.src) addUnique(allVideos, cfg.treeSecretVideo2.src);
     if (cfg.letter && cfg.letter.voice) addUnique(allTracks, cfg.letter.voice);
 
     return {
@@ -930,6 +932,18 @@
       return;
     }
 
+    if (it.id === "buch") {
+      window.WorldEngine.triggerInteractiveEffect("buch");
+      const buchCfg = cfg.buchVideo || { src: "assets/videos/buch.mp4", caption: "Буч передаёт привет! Гав-гав 🐶", dateLabel: "🐶 Буч" };
+      window.ModalsUI.openStandaloneMedia({
+        type: "video",
+        src: buchCfg.src,
+        caption: buchCfg.caption,
+        dateLabel: buchCfg.dateLabel
+      });
+      return;
+    }
+
     if (it.id === "cat") {
       window.WorldEngine.triggerInteractiveEffect("cat");
       const catCfg = cfg.catVideo || { src: "assets/videos/cat.mp4", caption: "Котик передает привет! Мррр-мяу ♥", dateLabel: "котик" };
@@ -961,8 +975,7 @@
         window.WorldEngine.say("Кажется, под ёлкой что-то прячется... (1/3) 🎄", 2.6, "her");
       } else if (treeClickCount === 2) {
         window.WorldEngine.say("Ещё разок! (2/3) ✨", 2.4, "him");
-      } else if (treeClickCount >= 3) {
-        treeClickCount = 0;
+      } else if (treeClickCount === 3) {
         const treeCfg = cfg.treeSecretVideo || {
           src: "assets/videos/tree_secret.mp4",
           caption: "Секрет под новогодней ёлкой! 🎄♥",
@@ -973,6 +986,21 @@
           src: treeCfg.src,
           caption: treeCfg.caption,
           dateLabel: treeCfg.dateLabel
+        });
+      } else if (treeClickCount === 4) {
+        window.WorldEngine.say("Ой, там ещё один сюрприз! (4/5) 🎁", 2.6, "her");
+      } else if (treeClickCount >= 5) {
+        treeClickCount = 0;
+        const treeCfg2 = cfg.treeSecretVideo2 || {
+          src: "assets/videos/tree_secret_2.mp4",
+          caption: "Второй сюрприз под ёлкой! 🎁🎄",
+          dateLabel: "🎁 секрет №2 🎁"
+        };
+        window.ModalsUI.openStandaloneMedia({
+          type: "video",
+          src: treeCfg2.src,
+          caption: treeCfg2.caption,
+          dateLabel: treeCfg2.dateLabel
         });
       }
       return;

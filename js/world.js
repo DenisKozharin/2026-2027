@@ -208,6 +208,7 @@ window.WorldEngine = (function () {
   let bunnyPhraseIdx = 0;
   let cheburashkaJump = 0;
   let cheburashkaPhraseIdx = 0;
+  let dogJump = 0;
 
   let callbacks = {
     getMonthStatus: () => ({ opened: false, viewedCount: 0, totalCount: 1 }),
@@ -310,6 +311,7 @@ window.WorldEngine = (function () {
     interactives = [
       { id: "mailbox",     kind: "mailbox",      x: 245,  y: roadY(245) + 66,  badge: "💌 Почта",     actionText: "💌 ПОЧИТАТЬ ЗАПИСКУ",      solid: true,  r: 14 },
       { id: "snowman",     kind: "snowman",      x: 485,  y: roadY(485) - 106, badge: "☃️ Снеговик",  actionText: "☃️ ПОПРАВИТЬ МОРКОВКУ",    solid: true,  r: 16 },
+      { id: "buch",        kind: "dog",          x: 820,  y: roadY(820) - 245, badge: "🐶 Буч",       actionText: "🐶 ПОСМОТРЕТЬ БУЧА",       solid: false, r: 14 },
       { id: "game_kart",   kind: "stall_kart",   x: 805,  y: roadY(805) + 84,  badge: "🏎️ Картинг",   actionText: "🏎️ ИГРАТЬ: МАРИО КАРТ",    solid: true,  r: 22 },
       { id: "cat",         kind: "cat",          x: 1510, y: roadY(1510) - 96, badge: "🐱 Котик",     actionText: "🐱 ПОСМОТРЕТЬ КОТИКА",     solid: false, r: 12 },
       { id: "well",        kind: "well",         x: 1965, y: roadY(1965) - 96, badge: "✨ Колодец",   actionText: "✨ БРОСИТЬ МОНЕТКУ",       solid: true,  r: 22 },
@@ -617,6 +619,11 @@ window.WorldEngine = (function () {
       window.SoundEngine.sfxSparkle();
       spawnSparkBurst(it.x, it.y - 26, 26, ["#ffffff", "#d0ebff", "#74c0fc", "#ffd43b"]);
       say("Снеговик подмигнул нам! ☃️", 3.0, "her");
+    } else if (id === "buch") {
+      dogJump = 1.2;
+      window.SoundEngine.sfxBark();
+      spawnHeartBurst(it.x, it.y - 24, 12, false);
+      say("Буч: Гав-гав! 🐶", 3.0, "her");
     } else if (id === "cat") {
       catPurrTimer = 2.6;
       window.SoundEngine.sfxMeow();
@@ -878,6 +885,7 @@ window.WorldEngine = (function () {
     if (hamsterJump > 0) hamsterJump -= dt;
     if (bunnyJump > 0) bunnyJump -= dt;
     if (cheburashkaJump > 0) cheburashkaJump -= dt;
+    if (dogJump > 0) dogJump -= dt;
     if (clickMarker) {
       clickMarker.timer -= dt;
       if (clickMarker.timer <= 0) clickMarker = null;
@@ -1729,6 +1737,10 @@ window.WorldEngine = (function () {
     } else if (it.kind === "cat") {
       const f = catPurrTimer > 0 ? Math.floor(time * 8) % 2 : Math.floor(time * 2) % 2;
       sp = window.PixelSprites.getCatSprite(f);
+    } else if (it.kind === "dog") {
+      const f = dogJump > 0 ? Math.floor(time * 10) % 2 : Math.floor(time * 2.8) % 2;
+      sp = window.PixelSprites.getDogSprite(f);
+      if (dogJump > 0) jumpY = -Math.abs(Math.sin(dogJump * Math.PI * 3)) * 16;
     } else if (it.kind === "hamster") {
       const f = hamsterJump > 0 ? Math.floor(time * 10) % 2 : Math.floor(time * 3.2) % 2;
       sp = window.PixelSprites.getHamsterSprite(f);
